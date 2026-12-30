@@ -1,0 +1,157 @@
+{# Shared building blocks. Import with: {% import "partials/_ui.html" as ui %} #}
+
+{% macro brand_emblem() %}
+<svg class="vh-brand-emblem" viewBox="0 0 40 40" width="36" height="36" fill="none" aria-hidden="true">
+  <rect width="40" height="40" rx="10" fill="var(--vh-accent)" />
+  <path
+    d="M15 24.5v-7.2a1.6 1.6 0 0 1 3.2 0v3.2m0-5.4a1.6 1.6 0 0 1 3.2 0v5.4m0-4.2a1.6 1.6 0 0 1 3.2 0v4.8m0-2.6a1.5 1.5 0 0 1 3 0v4.8c0 4.4-3.2 7.7-7.4 7.7-3.4 0-6.2-2-7.5-5l-1.9-4.1a1.5 1.5 0 0 1 2.7-1.3l1.5 2.7z"
+    stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
+  />
+  <path d="M11 12.5c1.2-1.8 3-3 5-3.4M28.5 11.5c1.1 1.1 1.9 2.5 2.2 4" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.8" stroke-linecap="round" />
+</svg>
+{% endmacro %}
+
+{# Page title with breadcrumb. Wrap extra header controls in {% call ui.page_header(...) %}...{% endcall %} #}
+{% macro page_header(id, title, lede="", group="", home=False) %}
+<header class="vh-page-head">
+  <div class="vh-page-title">
+    {% if not home %}
+    <nav class="vh-crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/" data-nav-view="dashboard">Dashboard</a></li>
+        {% if group %}<li>{{ group }}</li>{% endif %}
+        <li aria-current="page">{{ title }}</li>
+      </ol>
+    </nav>
+    {% endif %}
+    <h1 id="{{ id }}" tabindex="-1">{{ title }}</h1>
+    {% if lede %}<p>{{ lede }}</p>{% endif %}
+  </div>
+  {% if caller %}{{ caller() }}{% endif %}
+</header>
+{% endmacro %}
+
+{# Camera frame #}
+{% macro camera_stage(video_id, empty_id, label, empty_text, stage_id="", icon="bi-camera-video") %}
+<div class="vh-media-stage"{% if stage_id %} id="{{ stage_id }}"{% endif %}>
+  <span class="vh-stage-label">{{ label }}</span>
+  <video id="{{ video_id }}" autoplay muted playsinline class="vh-video-feed mirrored" aria-label="{{ label }}"></video>
+  <div id="{{ empty_id }}" class="vh-stage-empty">
+    <i class="bi {{ icon }}" aria-hidden="true"></i>
+    <span>{{ empty_text }}</span>
+  </div>
+</div>
+{% endmacro %}
+
+{# Live signing avatar frame, with its name and the same two buttons above it on every screen #}
+{% macro avatar_stage(stage_id, video_id, empty_id, badge_id, label, empty_text) %}
+<div class="vh-video-unit">
+  <div class="vh-video-head">
+    <span class="vh-video-name">{{ label }}</span>
+    <div class="vh-video-controls" role="group" aria-label="Avatar">
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-avatar-action="stop"><i class="bi bi-stop-circle" aria-hidden="true"></i>Stop</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-avatar-action="again" title="Signs the last message once more. This uses Sign-Speak credits."><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Sign again</button>
+    </div>
+  </div>
+  <div class="vh-media-stage vh-avatar-stage" id="{{ stage_id }}">
+    <span id="{{ badge_id }}" class="vh-stage-pill d-none">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Avatar is getting ready
+    </span>
+    <video id="{{ video_id }}" autoplay playsinline class="vh-video-feed" aria-label="{{ label }}"></video>
+    <div id="{{ empty_id }}" class="vh-stage-empty">
+      <i class="bi bi-person-video3" aria-hidden="true"></i>
+      <span>{{ empty_text }}</span>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{# Text size and caption size: two settings with the same choices #}
+{% macro size_select(id, pref) %}
+<select id="{{ id }}" class="form-select" data-pref-select="{{ pref }}">
+  <option value="small">Small</option>
+  <option value="normal">Normal</option>
+  <option value="large">Large</option>
+  <option value="xlarge">Extra large</option>
+</select>
+{% endmacro %}
+
+{# What happens before signed English is spoken. Every list with the same data-pref-select stays in step. #}
+{% macro speak_check_select(id) %}
+<select id="{{ id }}" class="form-select" data-pref-select="speakCheck">
+  <option value="wait">Wait 3 seconds</option>
+  <option value="ask">Ask me every time</option>
+  <option value="now">Speak at once</option>
+</select>
+{% endmacro %}
+
+{# The language of the hearing person: one choice for the whole app. English uses Sign-Speak, the others use Khaya AI.
+   Parts marked data-only-for="english" or "khaya" show with that choice; data-language-name shows its name. #}
+{% macro language_select(id) %}
+<select id="{{ id }}" class="form-select" data-pref-select="hearingLanguage">
+  <option value="eng">English</option>
+  <option value="twi">Asante Twi</option>
+  <option value="fat">Fante</option>
+  <option value="gaa">Ga</option>
+  <option value="ewe">Ewe</option>
+</select>
+{% endmacro %}
+
+{% macro khaya_voice_select(id) %}
+<select id="{{ id }}" class="form-select" data-pref-select="khayaVoice">
+  <option value="female">Female</option>
+  <option value="male_low">Male, low</option>
+  <option value="male_high">Male, high</option>
+</select>
+{% endmacro %}
+
+{# The signer's message box (signer_voice.js): signed English can be checked here before it is spoken, and typing or tapping a phrase works instead of signing. With {% call %}, extra controls appear above the phrases. #}
+{% macro signer_message(prefix, interim_id="") %}
+<form id="{{ prefix }}SayForm" class="vh-say">
+  <div class="vh-caption-head">
+    <div class="vh-say-title">
+      <label for="{{ prefix }}SayInput">Your message</label>
+      <span id="{{ prefix }}SayNote" class="vh-state-badge vh-badge-warning is-empty" role="status">
+        <i class="bi bi-hourglass-split" aria-hidden="true"></i><span id="{{ prefix }}SayNoteText" aria-hidden="true"></span><span id="{{ prefix }}SayNoteSpoken" class="visually-hidden"></span>
+      </span>
+    </div>
+    <div id="{{ prefix }}SayChoice" class="vh-say-choice">
+      <label for="{{ prefix }}SpeakCheck">Before speaking</label>
+      {{ speak_check_select(prefix ~ "SpeakCheck") }}
+    </div>
+  </div>
+  {% if interim_id %}<div id="{{ interim_id }}" class="vh-interim-line" aria-live="off"></div>{% endif %}
+  <div class="vh-reply-row">
+    <textarea id="{{ prefix }}SayInput" class="form-control" rows="1" maxlength="4000" placeholder="Sign, type or tap a phrase" autocomplete="off"></textarea>
+    <div class="vh-say-btns">
+      <button type="submit" class="btn btn-primary" id="{{ prefix }}SayBtn"><i class="bi bi-volume-up-fill" aria-hidden="true"></i><span>Speak now</span></button>
+      <button type="button" class="btn btn-outline-secondary d-none" id="{{ prefix }}SayDropBtn"><i class="bi bi-x-lg" aria-hidden="true"></i>Don’t speak</button>
+    </div>
+  </div>
+  {% if caller %}{{ caller() }}{% endif %}
+  <div class="vh-chip-row" data-say-phrases role="group" aria-label="Quick phrases. One tap says it."></div>
+</form>
+{% endmacro %}
+
+{# Switch saved in preferences. Every switch with the same data-pref stays in step. #}
+{% macro pref_switch(id, pref, label, hint="") %}
+<div class="form-check form-switch vh-switch">
+  <input class="form-check-input" type="checkbox" role="switch" id="{{ id }}" data-pref="{{ pref }}" checked{% if hint %} aria-describedby="{{ id }}Hint"{% endif %} />
+  <label class="form-check-label" for="{{ id }}">{{ label }}</label>
+  {% if hint %}<span class="vh-hint" id="{{ id }}Hint">{{ hint }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{# Progress of an upload or a job, always described in words, with the time so far and a way to stop it #}
+{% macro progress(prefix, label) %}
+<div id="{{ prefix }}ProgressWrap" class="vh-progress d-none" role="group" aria-label="{{ label }}">
+  <div class="vh-progress-text">
+    <span id="{{ prefix }}ProgressLabel" role="status">Starting…</span>
+    <span id="{{ prefix }}ProgressTime" aria-hidden="true">0s</span>
+  </div>
+  <div class="progress" role="progressbar" aria-label="{{ label }}">
+    <div id="{{ prefix }}ProgressBar" class="progress-bar" style="width: 0%"></div>
+  </div>
+  <button type="button" class="btn btn-outline-secondary" id="{{ prefix }}CancelBtn"><i class="bi bi-x-circle" aria-hidden="true"></i>Cancel</button>
+</div>
+{% endmacro %}

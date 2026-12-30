@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="text-scale" content="scale" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("vh_color_scheme");
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (saved === "dark" || saved === "light") {
+          if (meta) meta.setAttribute("content", saved);
+          document.documentElement.setAttribute("data-bs-theme", saved);
+          document.documentElement.setAttribute("data-vh-theme", saved);
+        } else if (saved === "system") {
+          if (meta) meta.setAttribute("content", "light dark");
+          var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          document.documentElement.setAttribute("data-bs-theme", prefersDark ? "dark" : "light");
+          document.documentElement.setAttribute("data-vh-theme", "system");
+        } else {
+          // Light by default; Settings offers dark and match-my-device
+          if (meta) meta.setAttribute("content", "light");
+          document.documentElement.setAttribute("data-bs-theme", "light");
+          document.documentElement.setAttribute("data-vh-theme", "light");
+        }
+        var prefsRaw = localStorage.getItem("vh_prefs_v1");
+        if (prefsRaw) {
+          var prefs = JSON.parse(prefsRaw);
+          if (prefs && prefs.fontSize) {
+            document.documentElement.setAttribute("data-vh-font", prefs.fontSize);
+          }
+          if (prefs && (prefs.captionSize || prefs.fontSize)) {
+            document.documentElement.setAttribute("data-vh-caption-size", prefs.captionSize || prefs.fontSize);
+          }
+          if (prefs && prefs.showCaptions === false) {
+            document.documentElement.setAttribute("data-vh-captions", "off");
+          }
+          if (prefs && prefs.sidebarCollapsed) {
+            document.documentElement.setAttribute("data-vh-sidebar", "collapsed");
+          }
+          if (prefs && prefs.toolsDrawerOpen === false) {
+            document.documentElement.setAttribute("data-vh-drawer", "closed");
+          }
+        }
+      } catch (_e) {
+        // Storage blocked; gracefully keep system defaults
+      }
+    })();
+  </script>
+  <title>{% block title %}VisualHandGH — Bidirectional ASL Communication Hub{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Served from the app itself, so the pages still work if an outside file host is blocked or down -->
+  <link href="{{ url_for('static', filename='vendor/bootstrap-5.3.3/bootstrap.min.css') }}" rel="stylesheet" />
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css') }}" rel="stylesheet" />
+  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet" />
+  {% block head %}{% endblock %}
+</head>
+<body data-initial-view="{{ initial_view|default('dashboard') }}">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  {% block body %}{% endblock %}
+
+  <!-- Pop-up messages. Live sessions use their own message line, so nothing covers the signer. -->
+  <div id="vh-toast-region" class="toast-container vh-toast-stack" role="region" aria-label="Messages" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap-5.3.3/bootstrap.bundle.min.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

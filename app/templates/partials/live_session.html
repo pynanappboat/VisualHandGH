@@ -1,0 +1,440 @@
+{% import "partials/_ui.html" as ui %}
+{% macro mode_tab(mode, pane, icon, label, active=False) %}
+<button type="button" class="vh-mode-tab{{ ' active' if active }}" role="tab" id="liveTab-{{ mode }}" aria-controls="{{ pane }}" aria-selected="{{ 'true' if active else 'false' }}" tabindex="{{ 0 if active else -1 }}" data-live-mode="{{ mode }}">
+  <i class="bi {{ icon }}" aria-hidden="true"></i>{{ label }}
+</button>
+{% endmacro %}
+{% macro demo_btn(action, icon, label, hidden=False) %}
+<button type="button" class="btn btn-sm btn-outline-secondary{{ ' d-none' if hidden }}" data-demo-action="{{ action }}"><i class="bi {{ icon }}" aria-hidden="true"></i>{{ label }}</button>
+{% endmacro %}
+
+{# The modes under More: { group: [(mode, icon, name, what it is for)] }. Their behaviour is in live_modes.js. #}
+{% set more_modes = [
+  ("In person", [
+    ("two-screens", "bi-qr-code-scan", "Two screens", "Your partner uses their own phone"),
+    ("services", "bi-hospital", "Services desk", "Phrases for a clinic, bank or bus"),
+    ("lecture", "bi-megaphone", "Lecture", "Follow a class, church or event"),
+  ]),
+  ("Calls", [
+    ("phone-call", "bi-telephone", "Phone call", "The caller is captioned and signed"),
+  ]),
+  ("Learning", [
+    ("practice", "bi-mortarboard", "Practice", "A job interview or doctor visit with AI"),
+  ]),
+] %}
+
+<!-- LIVE CONVERSATION: all modes share one connection and three screens -->
+<section id="view-live-session" class="vh-view{{ '' if initial_view == 'live-session' else ' d-none' }}" data-view="live-session" aria-labelledby="liveTitle">
+  {% call ui.page_header("liveTitle", "Live conversation") %}
+  <div class="vh-mode-bar">
+    <div class="vh-mode-tabs" role="tablist" aria-label="Type of conversation">
+      {{ mode_tab("side-by-side", "livePaneOneOnOne", "bi-people", "Side-by-Side", True) }}
+      {{ mode_tab("meeting-bridge", "livePaneMeetingBridge", "bi-camera-video", "Meeting Bridge") }}
+      {{ mode_tab("sign-to-ai", "livePaneSignToAi", "bi-stars", "Sign-to-AI") }}
+    </div>
+    <div class="dropdown vh-more">
+      <button type="button" class="vh-mode-tab" id="liveMoreBtn" data-bs-toggle="dropdown" aria-expanded="false" title="More types of conversation">
+        <span id="liveMoreLabel">More</span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+      </button>
+      <div class="dropdown-menu dropdown-menu-end vh-more-menu" id="liveMoreMenu" role="group" aria-label="More types of conversation">
+        {% for group, modes in more_modes %}
+        <h2 class="vh-more-group">{{ group }}</h2>
+        {% for mode, icon, name, about in modes %}
+        <button type="button" class="dropdown-item vh-more-item" data-more-mode="{{ mode }}">
+          <i class="bi {{ icon }}" aria-hidden="true"></i>
+          <span><strong>{{ name }}</strong><span class="vh-hint">{{ about }}</span></span>
+          <i class="bi bi-check-lg vh-more-check" aria-hidden="true"></i>
+        </button>
+        {% endfor %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="vh-live-actions">
+    <div class="vh-live-language" id="liveLanguageChoice">
+      <label for="liveLanguageSelect">Partner speaks</label>
+      {{ ui.language_select("liveLanguageSelect") }}
+    </div>
+    <button type="button" class="btn btn-primary" id="liveConnectBtn"><i class="bi bi-camera-video-fill" aria-hidden="true"></i>Start conversation</button>
+    <button type="button" class="btn btn-danger d-none" id="liveEndSessionBtn"><i class="bi bi-telephone-x-fill" aria-hidden="true"></i>End conversation</button>
+    <button type="button" class="btn btn-outline-secondary vh-drawer-btn" id="liveDrawerBtn" data-only-mode="side-by-side services" aria-expanded="true" aria-controls="liveToolsDrawer" title="Hide Quick Tools and Replies"><i class="bi bi-layout-sidebar-reverse" aria-hidden="true"></i><span><span class="vh-drawer-btn-more">Quick </span>Tools</span></button>
+  </div>
+  {% endcall %}
+
+  <!-- Status and messages. Messages show here during a session, so they never cover the signer. -->
+  <div class="vh-session-bar">
+    <div class="vh-session-badges">
+      <span id="liveConnBadge" class="vh-state-badge vh-badge-idle" role="status">
+        <span class="vh-inline-dot bg-secondary" aria-hidden="true"></span><span id="liveConnBadgeText">Not connected</span>
+      </span>
+      <span id="liveSadBadge" class="vh-state-badge vh-badge-idle d-none">
+        <i class="bi bi-hand-index-thumb" aria-hidden="true"></i><span id="liveSadBadgeText">Ready to sign</span>
+      </span>
+      <span id="roomBadge" class="vh-state-badge vh-badge-idle d-none" data-only-mode="two-screens" role="status">
+        <i class="bi bi-phone" aria-hidden="true"></i><span id="roomBadgeText">No code yet</span>
+      </span>
+      <span id="liveSpeakingBadge" class="vh-state-badge vh-badge-info d-none" role="status">
+        <i class="bi bi-volume-up-fill" aria-hidden="true"></i><span>Speaking aloud now</span>
+      </span>
+      <span id="liveUsageBadge" class="vh-state-badge vh-badge-idle d-none" title="Seconds of session time charged by Sign-Speak">
+        <i class="bi bi-clock-history" aria-hidden="true"></i><span><span id="liveUsageSeconds">0.0s</span> used</span>
+      </span>
+    </div>
+    <div id="liveNotice" class="vh-live-notice" data-variant="hint" role="status">
+      <i class="bi bi-info-circle" id="liveNoticeIcon" aria-hidden="true"></i>
+      <span id="liveNoticeText">Choose Start conversation to turn on your camera.</span>
+      <button type="button" class="btn-close d-none" id="liveNoticeClose" aria-label="Close message"></button>
+    </div>
+    <div class="vh-mic-group" data-only-mode="side-by-side services" role="group" aria-label="Your partner’s microphone">
+      <span id="hearingMicPill" class="vh-state-badge vh-badge-idle" role="status"><i class="bi bi-mic-fill" aria-hidden="true"></i><span id="hearingMicPillText">Mic off</span></span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="hearingMicToggleBtn"><i class="bi bi-mic-mute" aria-hidden="true"></i>Mute mic</button>
+    </div>
+  </div>
+
+  <div id="liveIdleWarningBanner" class="vh-alert vh-alert-warning d-none" role="alert">
+    <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+    <p><strong>Are you still there?</strong> No signing or speech for a while. The conversation ends in <strong id="liveIdleCountdown">30</strong> seconds to save your credits.</p>
+    <div class="vh-alert-actions">
+      <button type="button" class="btn btn-sm btn-primary" id="liveStayConnectedBtn">Keep going</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="liveIdleEndNowBtn">End now</button>
+    </div>
+  </div>
+
+  <div id="liveDemoSimBar" class="vh-demo-sim-bar d-none" role="group" aria-label="Demo Mode examples">
+    <span><strong>Demo Mode.</strong> Try an example:</span>
+    <div class="vh-btn-row" id="liveDemoActionBtns">
+      {{ demo_btn("simulate-asl", "bi-hand-index-thumb", "Someone signs") }}
+      {{ demo_btn("simulate-speech", "bi-mic", "Someone speaks") }}
+      {{ demo_btn("simulate-meeting-speaker", "bi-people", "Meeting speaker talks", True) }}
+      {{ demo_btn("simulate-caller", "bi-telephone", "The caller talks", True) }}
+      {{ demo_btn("simulate-lecture", "bi-megaphone", "The speaker talks", True) }}
+      {{ demo_btn("simulate-call-answer", "bi-chat-dots", "You sign an answer", True) }}
+      {{ demo_btn("simulate-meeting-question", "bi-chat-dots", "You sign a question", True) }}
+      {{ demo_btn("simulate-ai-sign", "bi-hand-index-thumb", "You sign a sentence", True) }}
+      {{ demo_btn("simulate-practice-answer", "bi-hand-index-thumb", "You sign an answer", True) }}
+    </div>
+  </div>
+
+  <div class="vh-live-layout">
+    <!-- SIDE-BY-SIDE: the stage (the two videos, with each person's words under their own video) and a drawer beside it
+         with the ways to write. With the drawer closed the stage has the full width. -->
+    <div id="livePaneOneOnOne" class="vh-one-on-one" role="tabpanel" aria-labelledby="liveTab-side-by-side">
+      <div class="vh-stage">
+        <section class="vh-video-unit" id="deafZoneCard" aria-labelledby="deafZoneTitle">
+          <div class="vh-video-head">
+            <h2 id="deafZoneTitle" class="vh-video-name">Signer</h2>
+            <div class="vh-video-controls">
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="liveMirrorCamBtn" aria-pressed="true"><i class="bi bi-symmetry-vertical" aria-hidden="true"></i>Mirror</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="liveManualSignBtn" title="Use this if the app does not notice that you are signing">
+                <i class="bi bi-hand-index-thumb" aria-hidden="true"></i><span id="liveManualSignLabel">Sign now</span>
+              </button>
+            </div>
+          </div>
+          {{ ui.camera_stage("liveLocalCamVideo", "liveCamEmpty", "Your camera", "Your camera appears here", stage_id="deafCamStage") }}
+        </section>
+        {{ ui.avatar_stage("deafAvatarStage", "liveAvatarVideo", "liveAvatarEmpty", "liveAvatarRenderingBadge", "Signing avatar", "The signing avatar appears here") }}
+        <div class="vh-caption-panel vh-outgoing" data-only-mode="side-by-side services">
+          <h3><i class="bi bi-hand-index-thumb" aria-hidden="true"></i>What the signer says</h3>
+          <div class="vh-caption-body">
+            <div id="hearingSlrInterim" class="vh-interim-line" aria-live="off"></div>
+            <div id="hearingSlrOutput" class="vh-large-caption" aria-live="polite" data-placeholder>Signed messages appear here.</div>
+          </div>
+          <div class="vh-caption-foot">
+            {{ ui.pref_switch("liveAutoSpeakToggle", "autoSpeak", "Speak aloud") }}
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="hearingSpeakLastBtn"><i class="bi bi-volume-up" aria-hidden="true"></i>Speak it again</button>
+          </div>
+        </div>
+        <div class="vh-caption-panel vh-incoming">
+          <h3><i class="bi bi-mic" aria-hidden="true"></i>What your partner says</h3>
+          <div class="vh-caption-body">
+            <div id="deafAsrInterim" class="vh-interim-line" aria-live="off"></div>
+            <div id="deafAsrOutput" class="vh-large-caption" aria-live="polite" data-placeholder>Speech from your hearing partner appears here as captions.</div>
+          </div>
+          <div class="vh-caption-foot">
+            {{ ui.pref_switch("liveCaptionsToggle", "showCaptions", "Captions") }}
+            {{ ui.pref_switch("liveAutoSignToggle", "autoSign", "Avatar signs speech") }}
+          </div>
+        </div>
+      </div>
+
+      <aside class="vh-side" id="liveToolsDrawer" aria-labelledby="liveDrawerTitle">
+        <h2 id="liveDrawerTitle" class="vh-drawer-title">Quick Tools and Replies</h2>
+        <!-- The message box moves under the camera while the drawer is closed (_syncDrawer in ui.js) -->
+        <div class="vh-card vh-message-card" id="liveMessageCard">
+          {% call ui.signer_message("live") %}
+          <div class="vh-btn-row d-none" data-only-mode="services">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="servicesCardBtn"><i class="bi bi-person-vcard" aria-hidden="true"></i>Deaf card</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="servicesAttentionBtn" title="Two slow, gentle flashes on this screen"><i class="bi bi-brightness-high" aria-hidden="true"></i>Get attention</button>
+          </div>
+          <div class="vh-decks d-none" data-only-mode="services">
+            <div class="vh-chip-row" id="servicesDecks" role="group" aria-label="Phrases for this place">
+              {% for deck, name in [("clinic", "Clinic"), ("pharmacy", "Pharmacy"), ("bank", "Bank or office"), ("transport", "Transport"), ("emergency", "Emergency"), ("mine", "My phrases")] %}
+              <button type="button" class="vh-deck-btn{{ ' vh-deck-emergency' if deck == 'emergency' }}" data-deck="{{ deck }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ name }}</button>
+              {% endfor %}
+            </div>
+            <p class="vh-hint d-none" id="servicesEmergencyNote"><strong>In an emergency, tap a phrase.</strong> It fills the screen and the browser’s own voice says it in English, without credits. Do not rely on signing here.</p>
+          </div>
+          {% endcall %}
+        </div>
+
+        <section class="vh-card vh-room-card d-none" id="roomCard" data-only-mode="two-screens" aria-labelledby="roomTitle">
+          <div class="vh-card-head">
+            <h2 id="roomTitle">Your partner’s phone</h2>
+            <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="roomShowCodeBtn"><i class="bi bi-qr-code" aria-hidden="true"></i><span id="roomShowCodeLabel">Show code</span></button>
+          </div>
+          <p id="roomStartNote" class="vh-hint">Choose Start conversation. A code for your partner’s phone appears here.</p>
+          <div id="roomInvite" class="vh-room-invite d-none">
+            <p><strong>Your partner scans this code</strong> with the camera of their phone. They need no account.</p>
+            <div id="roomQr" class="vh-room-qr" role="img" aria-label="QR code with the link for your partner"></div>
+            <p>Or they open <strong id="roomAddress"></strong> and type this code:</p>
+            <p id="roomCode" class="vh-room-code"></p>
+            <div class="vh-btn-row">
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="roomCopyBtn"><i class="bi bi-link-45deg" aria-hidden="true"></i>Copy link</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="roomNewCodeBtn" title="Ends this room and opens a new one"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>New code</button>
+            </div>
+            <p id="roomWifiNote" class="vh-hint d-none">The phone must be on the same Wi-Fi as this computer.</p>
+            <p id="roomNoMicNote" class="vh-hint d-none">At this address the phone can type but not speak. Phones allow the microphone only when the app has a secure (https) address.</p>
+          </div>
+          <div class="vh-caption-panel">
+            <div class="vh-caption-head">
+              <h3>Said to your partner</h3>
+              <span id="roomSaidStatus" class="vh-hint" role="status"></span>
+            </div>
+            <p id="roomSaid" class="vh-room-said"></p>
+          </div>
+        </section>
+
+        <section class="vh-card" id="hearingZoneCard" data-only-mode="side-by-side services" aria-labelledby="hearingZoneTitle">
+          <h2 id="hearingZoneTitle">Hearing partner</h2>
+          <form id="hearingReplyForm" class="vh-field">
+            <label for="hearingReplyInput">Type a reply<span class="d-none" data-only-for="khaya"> in <span data-language-name></span></span></label>
+            <div class="vh-reply-row">
+              <input id="hearingReplyInput" type="text" class="form-control" placeholder="The avatar signs what you type" maxlength="4000" autocomplete="off" />
+              <button type="submit" class="btn btn-primary" id="hearingSendSignBtn"><i class="bi bi-send-fill" aria-hidden="true"></i>Send</button>
+            </div>
+          </form>
+          <div class="vh-field">
+            <h3>Quick replies</h3>
+            <div id="liveQuickPhrasesBar" class="vh-chip-row"></div>
+          </div>
+          <audio id="liveTtsAudio" class="d-none" preload="none"></audio>
+        </section>
+      </aside>
+    </div>
+
+    <!-- MEETING BRIDGE -->
+    <div id="livePaneMeetingBridge" class="vh-pane-stack d-none" role="tabpanel" aria-labelledby="liveTab-meeting-bridge">
+      <section class="vh-card" aria-labelledby="mbInTitle">
+        <div class="vh-card-head">
+          <h2 id="mbInTitle">The meeting</h2>
+          <div class="vh-btn-row">
+            <span id="mbAudioStatusBadge" class="vh-state-badge vh-badge-idle" role="status">
+              <span class="vh-inline-dot bg-secondary" aria-hidden="true"></span><span id="mbAudioStatusText">Meeting sound not connected</span>
+            </span>
+            <button type="button" class="btn btn-sm btn-primary d-none" id="lectureHandBtn" data-only-mode="lecture"><i class="bi bi-hand-index-thumb-fill" aria-hidden="true"></i><span id="lectureHandLabel">Raise hand</span></button>
+            <button type="button" class="btn btn-sm btn-primary" id="mbCaptureAudioBtn"><i class="bi bi-display" data-only-mode="meeting-bridge" aria-hidden="true"></i><i class="bi bi-mic d-none" data-only-mode="phone-call lecture" aria-hidden="true"></i><span id="mbCaptureAudioLabel">Connect meeting sound</span></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="mbStopAudioBtn"><i class="bi bi-stop-circle" aria-hidden="true"></i><span id="mbStopAudioLabel">Disconnect</span></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="mbPopoutPipBtn" title="Keep the avatar on top of your other windows"><i class="bi bi-pip" aria-hidden="true"></i>Pop out avatar</button>
+          </div>
+        </div>
+        <div class="vh-duo">
+          {{ ui.avatar_stage("mbAvatarStage", "mbAvatarVideo", "mbAvatarEmpty", "mbAvatarRenderingBadge", "Signing avatar", "The meeting is signed here") }}
+          <div class="vh-caption-panel vh-incoming">
+            <h3><i class="bi bi-mic" aria-hidden="true"></i><span id="mbHeardTitle">What people say</span></h3>
+            <div class="vh-caption-body">
+              <div id="mbCaptionsInterim" class="vh-interim-line" aria-live="off"></div>
+              <div id="mbCaptionsOutput" class="vh-large-caption" aria-live="polite" data-placeholder>Captions from Zoom or Teams appear here.</div>
+            </div>
+            <div class="vh-caption-foot">
+              {{ ui.pref_switch("mbCaptionsToggle", "showCaptions", "Captions") }}
+              {{ ui.pref_switch("mbAutoSignToggle", "autoSign", "Avatar signs speech") }}
+              <div class="vh-btn-row">
+                <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="lectureBookmarkBtn" data-only-mode="lecture" title="Marks the newest message in the list below, and in the downloaded text"><i class="bi bi-bookmark" aria-hidden="true"></i>Bookmark this moment</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="mbCopyCaptionsBtn"><i class="bi bi-clipboard" aria-hidden="true"></i>Copy latest caption</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="vh-hint vh-lecture-cost d-none" data-only-mode="lecture">The signing avatar is the main cost: about $0.60 for each minute it signs. Captions cost much less. If the avatar falls behind, choose Stop: it goes on with the next sentence.</p>
+      </section>
+
+      <section class="vh-card" id="mbOutgoingCard" aria-labelledby="mbOutTitle">
+        <div class="vh-card-head">
+          <h2 id="mbOutTitle">Ask a question</h2>
+          <span id="mbAslGateBadge" class="vh-state-badge vh-badge-muted-safe" role="status">
+            <i class="bi bi-shield-lock-fill" aria-hidden="true"></i><span id="mbAslGateBadgeText">Your signing is private</span>
+          </span>
+        </div>
+        <div class="vh-duo vh-duo-camera">
+          {{ ui.camera_stage("mbLocalCamVideo", "mbCamEmpty", "Your camera", "Your camera appears here", stage_id="mbCamStage") }}
+          <div class="vh-duo-text">
+            <div id="mbAslGatePanel" class="vh-asl-gate-panel vh-gate-muted">
+              <p id="mbAslGateHelp"></p>
+              <button type="button" id="mbToggleAslLiveBtn" class="btn btn-success">
+                <i class="bi bi-hand-index-thumb-fill" aria-hidden="true"></i><span id="mbToggleAslLiveText">Speak my signing to the meeting</span>
+              </button>
+            </div>
+            {% call ui.signer_message("mb", interim_id="mbOutgoingInterim") %}
+            <div class="vh-phone-intro d-none" data-only-mode="phone-call">
+              <button type="button" class="btn btn-sm btn-primary" id="phoneIntroBtn" aria-describedby="phoneIntroText"><i class="bi bi-telephone-forward" aria-hidden="true"></i>Introduce me</button>
+              <p class="vh-hint" id="phoneIntroText"></p>
+            </div>
+            {% endcall %}
+            <div class="vh-caption-panel">
+              <div class="vh-caption-head"><h3 id="mbSaidTitle">Said to the meeting</h3></div>
+              <div class="vh-caption-body">
+                <div id="mbSaidInterim" class="vh-interim-line" role="status"></div>
+                <div id="mbOutgoingOutput" class="vh-large-caption" aria-live="polite" data-placeholder>What you said appears here.</div>
+              </div>
+              <div class="vh-btn-row">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="mbReplayQuestionTtsBtn"><i class="bi bi-volume-up" aria-hidden="true"></i>Speak it again</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="lectureShowLargeBtn" data-only-mode="lecture" title="Fills the screen, to turn towards the speaker"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>Show it large</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="mbCopyToChatBtn" data-only-mode="meeting-bridge"><i class="bi bi-clipboard-check" aria-hidden="true"></i>Copy for meeting chat</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <audio id="mbTtsAudio" class="d-none" preload="none"></audio>
+      </section>
+
+      <details class="vh-card vh-details" id="mbSetupTip">
+        <summary>Sound devices and setup help</summary>
+        <div class="vh-field-row">
+          <div class="vh-field">
+            <label for="mbVirtualInputSelect" id="mbInputLabel">Get meeting sound from another device</label>
+            <select id="mbVirtualInputSelect" class="form-select"><option value="">Use the shared tab</option></select>
+            <span class="vh-hint" data-only-mode="meeting-bridge">For the Zoom or Teams desktop app, with VB-Cable or BlackHole.</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="mbShareSoundBtn" data-only-mode="phone-call lecture"><i class="bi bi-display" aria-hidden="true"></i>Use a tab or this computer’s sound</button>
+          </div>
+          <div class="vh-field d-none" id="mbSinkIdGroup">
+            <label for="mbTtsOutputSelect" id="mbOutputLabel">Play your spoken questions through</label>
+            <select id="mbTtsOutputSelect" class="form-select"></select>
+          </div>
+        </div>
+        <ul class="vh-help-list d-none" data-only-mode="phone-call">
+          <li><strong>A real phone:</strong> put it on speaker beside this computer. This works best.</li>
+          <li><strong>WhatsApp, Phone Link or another call on this computer:</strong> for captions, choose “Use a tab or this computer’s sound”, pick the entire screen and tick the box to share its audio.</li>
+          <li><strong>The caller cannot hear the app’s voice:</strong> some call apps filter it out. Play your answers through VB-Cable or BlackHole, and choose that as the microphone in the call app.</li>
+          <li><strong>Emergency calls:</strong> do not use this mode for them. Ask someone near you to call. Services desk has large emergency phrases to show.</li>
+        </ul>
+        <ul class="vh-help-list d-none" data-only-mode="lecture">
+          <li><strong>In the room:</strong> sit near the speaker or a loudspeaker. In a big room, a microphone close to the speaker helps a lot.</li>
+          <li><strong>Online:</strong> choose “Use a tab or this computer’s sound”, pick the tab and tick the box to share its audio.</li>
+          <li><strong>Breaks:</strong> choose Stop listening. After 10 quiet minutes the conversation ends by itself.</li>
+          <li><strong>Keeping the text:</strong> it is saved in this browser. Tell the speaker first that you keep what is said.</li>
+        </ul>
+        <ul class="vh-help-list" data-only-mode="meeting-bridge">
+          <li><strong>Connect the meeting:</strong> open Zoom or Teams in a browser tab, choose Connect meeting sound, pick that tab and tick “Share tab audio”.</li>
+          <li><strong>Camera already in use:</strong> on Windows, one app uses the camera at a time. Turn off your camera in Zoom or Teams while you sign here, or share it with OBS Virtual Camera.</li>
+          <li><strong>Let the meeting hear your question:</strong> play spoken questions through VB-Cable or BlackHole and choose that as your microphone in Zoom or Teams. Or use Copy for meeting chat.</li>
+          <li><strong>Watch the avatar during the meeting:</strong> choose Pop out avatar to keep it on top of other windows.</li>
+        </ul>
+      </details>
+    </div>
+
+    <!-- SIGN-TO-AI -->
+    <div id="livePaneSignToAi" class="vh-pane-stack d-none" role="tabpanel" aria-labelledby="liveTab-sign-to-ai">
+      <section class="vh-card" aria-labelledby="aiAskTitle">
+        <div class="vh-card-head">
+          <h2 id="aiAskTitle">Your question</h2>
+          <span id="aiSignStateBadge" class="vh-state-badge vh-badge-idle" role="status"><i class="bi bi-hand-index-thumb" aria-hidden="true"></i><span id="aiSignStateText">Ready to sign</span></span>
+        </div>
+        <div class="vh-duo vh-duo-camera">
+          {{ ui.camera_stage("aiLocalCamVideo", "aiCamEmpty", "Your camera", "Your camera appears here", stage_id="aiCamStage") }}
+          <div class="vh-duo-text">
+            <div class="vh-practice d-none" data-only-mode="practice">
+              <div class="vh-field">
+                <label for="practiceScenarioSelect">Scenario</label>
+                <select id="practiceScenarioSelect" class="form-select">
+                  <option value="interview">Job interview</option>
+                  <option value="doctor">Doctor visit</option>
+                  <option value="service">Bank or customer service</option>
+                  <option value="smalltalk">Everyday small talk</option>
+                </select>
+              </div>
+              <div class="vh-field">
+                <label for="practicePaceSelect">Pace</label>
+                <select id="practicePaceSelect" class="form-select">
+                  <option value="beginner">Beginner</option>
+                  <option value="normal" selected>Normal</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primary" id="practiceStartBtn"><i class="bi bi-play-fill" aria-hidden="true"></i><span id="practiceStartLabel">Start practice</span></button>
+            </div>
+            <div class="vh-field vh-grow">
+              <div class="vh-caption-head">
+                <label for="aiPromptBuffer" id="aiPromptLabel">Sign or type. You can edit it before sending.</label>
+                <div class="vh-btn-row">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="aiPauseSigningBtn"><i class="bi bi-pause-circle" aria-hidden="true"></i><span id="aiPauseSigningLabel">Pause signing</span></button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="aiClearPromptBtn"><i class="bi bi-x-lg" aria-hidden="true"></i>Clear</button>
+                </div>
+              </div>
+              <textarea id="aiPromptBuffer" class="form-control vh-prompt-textarea" rows="3" placeholder="Each sentence you sign is added here."></textarea>
+              <p class="vh-interim-line"><span id="aiInterimText" aria-live="off">Waiting for signs…</span></p>
+            </div>
+            <div class="vh-ai-send">
+              <label for="aiProviderSelect" class="visually-hidden">AI assistant</label>
+              <select id="aiProviderSelect" class="form-select" data-only-mode="sign-to-ai">
+                <option value="gemini">Gemini</option>
+                <option value="openai">ChatGPT</option>
+                <option value="claude">Claude</option>
+              </select>
+              <button type="button" class="btn btn-primary" id="aiSendBuiltInBtn"><i class="bi bi-send-fill" aria-hidden="true"></i><span id="aiSendLabel">Send question</span></button>
+              <button type="button" class="btn btn-outline-secondary d-none" id="practiceEndBtn"><i class="bi bi-flag" aria-hidden="true"></i>End and get tips</button>
+            </div>
+            <p class="vh-hint d-none" data-only-mode="practice">The AI gives tips about your written English. It does not see your signing.</p>
+            <div class="vh-ai-links" data-only-mode="sign-to-ai" role="group" aria-labelledby="aiLinksLabel">
+              <span class="vh-hint" id="aiLinksLabel">Or copy it and open in a new tab:</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="aiLaunchChatGptBtn">ChatGPT<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="aiLaunchClaudeBtn">Claude<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="aiLaunchGeminiBtn">Gemini<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="vh-card" aria-labelledby="aiAnswerTitle">
+        <div class="vh-card-head">
+          <h2 id="aiAnswerTitle">The answer</h2>
+          <div class="vh-btn-row">
+            <span id="aiThinkingBadge" class="vh-state-badge vh-badge-info d-none" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Writing an answer…</span>
+            {{ ui.pref_switch("aiAutoSignToggle", "autoSignAi", "Sign answers in ASL") }}
+          </div>
+        </div>
+        <div class="vh-duo">
+          {{ ui.avatar_stage("aiAvatarStage", "aiAvatarVideo", "aiAvatarEmpty", "aiAvatarRenderingBadge", "Signing avatar", "Answers are signed here") }}
+          <div id="aiChatLog" class="vh-ai-chat-log" role="log" aria-label="Questions and answers" tabindex="0">
+            <div class="vh-chat-empty">Your questions and the answers appear here in writing.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- One list of who said what, shared by all modes -->
+    <section class="vh-card vh-live-log" aria-labelledby="liveLogTitle">
+      <div class="vh-card-head">
+        <h2 id="liveLogTitle">Conversation so far</h2>
+        <div class="vh-btn-row">
+          <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="lectureSummaryBtn" data-only-mode="lecture" title="The text of this conversation is sent to the AI assistant that is set up"><i class="bi bi-stars" aria-hidden="true"></i><span id="lectureSummaryLabel" role="status">Summarize with AI</span></button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="liveLogCopyBtn"><i class="bi bi-clipboard" aria-hidden="true"></i>Copy</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="liveLogDownloadBtn"><i class="bi bi-download" aria-hidden="true"></i>Download</button>
+        </div>
+      </div>
+      <div data-only-mode="lecture" class="d-none">
+        <section id="lectureSummary" class="vh-caption-panel d-none" aria-labelledby="lectureSummaryTitle">
+          <div class="vh-caption-head">
+            <h3 id="lectureSummaryTitle">Summary<span class="vh-tag" id="lectureSummaryExample">Example</span></h3>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="lectureSignSummaryBtn"><i class="bi bi-person-video3" aria-hidden="true"></i>Sign it</button>
+          </div>
+          <p id="lectureSummaryText" class="vh-summary-text" aria-live="polite"></p>
+          <p class="vh-hint">Written by AI from the captions. It can contain mistakes.</p>
+        </section>
+      </div>
+      <p id="liveLogEmpty" class="vh-hint">Everything that is signed, said or typed is listed here in order.</p>
+      <details id="liveLogDetails" class="vh-details d-none" open>
+        <summary>Messages <span id="liveLogCount"></span></summary>
+        <ol id="liveLogList" class="vh-transcript" tabindex="0" aria-label="Messages in order, newest last"></ol>
+      </details>
+    </section>
+  </div>
+</section>

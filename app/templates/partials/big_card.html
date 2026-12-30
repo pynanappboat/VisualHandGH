@@ -1,0 +1,33 @@
+<!-- One message over the whole screen, to show to a hearing person (big_card.js) -->
+<dialog class="vh-big-card" id="vhBigCard" aria-labelledby="vhBigCardText">
+  <div class="vh-big-card-body">
+    <p id="vhBigCardText"></p>
+    <dl id="deafCardNotes" class="d-none"></dl>
+    <form id="deafCardForm" class="d-none">
+      <h2>My notes</h2>
+      <p>Saved only in this browser. They show on the card only when you choose Show my notes.</p>
+      {% for key, name, hint in [("name", "Name", ""), ("contact", "Emergency contact", "Name and phone number"), ("blood", "Blood type", ""), ("allergies", "Allergies", ""), ("other", "Other notes", "For example, medicines you take")] %}
+      <div class="vh-field">
+        <label for="deafCard_{{ key }}">{{ name }}</label>
+        <input id="deafCard_{{ key }}" type="text" class="form-control" maxlength="200" autocomplete="off" placeholder="{{ hint }}" />
+      </div>
+      {% endfor %}
+      <div class="vh-btn-row">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="button" class="btn btn-outline-secondary" id="deafCardCancelBtn">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <p id="vhBigCardStatus" role="status"></p>
+  <div class="vh-btn-row">
+    <button type="button" class="btn btn-primary btn-lg" id="vhBigCardSayBtn"><i class="bi bi-volume-up-fill" aria-hidden="true"></i>Say it again</button>
+    <div class="vh-btn-row d-none" id="deafCardTools">
+      <button type="button" class="btn btn-outline-secondary btn-lg" id="deafCardNotesBtn">Show my notes</button>
+      <button type="button" class="btn btn-outline-secondary btn-lg" id="deafCardEditBtn"><i class="bi bi-pencil" aria-hidden="true"></i>Edit my notes</button>
+    </div>
+    <button type="button" class="btn btn-outline-secondary btn-lg" id="vhBigCardCloseBtn">Close</button>
+  </div>
+</dialog>
+
+<!-- A gentle way to get a hearing person's attention -->
+<div class="vh-attention d-none" id="vhAttention" role="status"><span>Hello! Please look here.</span></div>

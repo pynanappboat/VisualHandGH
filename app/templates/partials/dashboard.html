@@ -1,0 +1,148 @@
+{% import "partials/_ui.html" as ui %}
+{% macro mode_card(mode, icon, title, text, active=False) %}
+<button type="button" class="vh-mode-card{{ ' active' if active }}" data-select-mode="{{ mode }}" role="radio" aria-checked="{{ 'true' if active else 'false' }}" tabindex="{{ 0 if active else -1 }}">
+  <i class="bi {{ icon }} vh-mode-icon" aria-hidden="true"></i>
+  <span class="vh-mode-title">{{ title }}</span>
+  <span class="vh-mode-sub">{{ text }}</span>
+  <i class="bi bi-check-circle-fill vh-mode-check" aria-hidden="true"></i>
+</button>
+{% endmacro %}
+{% macro device_row(name, icon, label) %}
+<div class="vh-device-row" id="health{{ name }}" data-state="idle">
+  <dt><i class="bi {{ icon }}" aria-hidden="true"></i>{{ label }}</dt>
+  <dd><i class="bi bi-circle" data-device-icon aria-hidden="true"></i><span id="health{{ name }}Text">Checking…</span></dd>
+</div>
+{% endmacro %}
+
+<!-- DASHBOARD -->
+<section id="view-dashboard" class="vh-view{{ '' if initial_view == 'dashboard' else ' d-none' }}" data-view="dashboard" aria-labelledby="dashTitle">
+  {{ ui.page_header("dashTitle", "Dashboard", "Start a conversation, or read one you saved.", home=True) }}
+
+  <div class="vh-dash">
+    <div class="vh-dash-main">
+      <section class="vh-card" aria-labelledby="dashLauncherTitle">
+        <div class="vh-card-head">
+          <h2 id="dashLauncherTitle">Start a conversation</h2>
+          <a href="/live" class="vh-more-link" data-nav-view="live-session" data-open-more><span id="dashMoreLabel">More modes</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        </div>
+        <div class="vh-mode-grid" id="dashModeGrid" role="radiogroup" aria-labelledby="dashLauncherTitle">
+          {{ mode_card("side-by-side", "bi-people", "Side-by-Side (Shared Device)", "Talk with someone next to you, on one screen.", True) }}
+          {{ mode_card("meeting-bridge", "bi-camera-video", "Meeting Bridge (Zoom / Teams)", "Captions and signing for an online meeting.") }}
+          {{ mode_card("sign-to-ai", "bi-stars", "Sign-to-AI Assistant", "Sign a question and see the answer signed.") }}
+        </div>
+        <div class="vh-start-row">
+          <button type="button" id="dashLaunchLiveBtn" class="btn btn-primary btn-lg">
+            <i class="bi bi-camera-video-fill" aria-hidden="true"></i>Start conversation
+          </button>
+          <p class="vh-hint">Turns on your camera. <span id="dashCostHint">Uses Sign-Speak credits while connected.</span></p>
+        </div>
+
+        <div class="vh-check" aria-labelledby="dashCheckTitle" role="group">
+          <div class="vh-preflight-cam">
+            <video id="dashPreflightVideo" autoplay muted playsinline class="vh-preflight-video d-none" aria-label="Your camera preview"></video>
+            <div id="dashPreflightPlaceholder" class="vh-stage-empty">
+              <i class="bi bi-camera-video" aria-hidden="true"></i>
+              <span>Your camera appears here</span>
+            </div>
+          </div>
+          <div class="vh-check-body">
+            <h3 id="dashCheckTitle">Is everything ready?</h3>
+            <p id="dashPreflightStatus" class="vh-hint" role="status"><span id="dashPreflightStatusText">Keep your head, elbows and waist in view.</span></p>
+            <dl class="vh-device-list">
+              {{ device_row("Video", "bi-camera-video", "Camera") }}
+              {{ device_row("Mic", "bi-mic", "Microphone") }}
+              {{ device_row("Service", "bi-hand-index-thumb", "Live signing") }}
+              {{ device_row("Ai", "bi-stars", "AI assistant") }}
+            </dl>
+            <div class="vh-mic-meter d-none" id="dashMicMeter">
+              <canvas id="dashMicMeterCanvas" width="320" height="24" aria-hidden="true"></canvas>
+              <span id="dashMicMeterText" role="status">No sound yet</span>
+            </div>
+            <button type="button" class="btn btn-outline-secondary" id="dashPreflightToggleBtn">
+              <i class="bi bi-camera-video" aria-hidden="true"></i><span id="dashPreflightBtnText">Check camera and microphone</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="vh-card" aria-labelledby="dashRecentTitle">
+        <div class="vh-card-head">
+          <h2 id="dashRecentTitle" tabindex="-1">Your conversations</h2>
+          <span class="vh-hint">Saved only in this browser</span>
+        </div>
+        <dl class="vh-stats">
+          <div><dt>Saved</dt><dd id="kpiSessionsCount">0</dd></div>
+          <div><dt>Time talking</dt><dd id="kpiTalkTime">0 min</dd></div>
+          <div><dt>Messages</dt><dd id="kpiMessagesCount">0</dd></div>
+          <div><dt>Last one</dt><dd id="kpiLastSession">None yet</dd></div>
+        </dl>
+        <div class="vh-table-wrapper">
+          <table class="table align-middle vh-sessions-table" id="dashSessionsTable">
+            <caption class="visually-hidden">Saved conversations</caption>
+            <thead>
+              <tr>
+                <th scope="col">Conversation</th>
+                <th scope="col">When</th>
+                <th scope="col">Length</th>
+                <th scope="col">Messages</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="dashRecentSessionsBody"></tbody>
+          </table>
+        </div>
+        <div class="vh-empty d-none" id="dashSessionsEmpty">
+          <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+          <p><strong>No conversations yet</strong><br />When you end a conversation, everything that was signed and said is saved here to read again.</p>
+        </div>
+        <button type="button" class="btn btn-outline-secondary d-none" id="dashShowAllBtn" aria-expanded="false" aria-controls="dashSessionsTable">Show all</button>
+      </section>
+    </div>
+
+    <div class="vh-dash-side">
+      <section class="vh-card" aria-labelledby="dashChoiceTitle">
+        <h2 id="dashChoiceTitle">How you communicate</h2>
+        <p class="vh-hint">Choose any mix. You can change it at any time.</p>
+        <div class="vh-choice-list">
+          {{ ui.pref_switch("dashCaptions", "showCaptions", "Captions", "Read what others say.") }}
+          {{ ui.pref_switch("dashAvatar", "autoSign", "Signing avatar", "See what others say in ASL.") }}
+          {{ ui.pref_switch("dashVoice", "autoSpeak", "Voice", "Your signing is spoken aloud for hearing people.") }}
+        </div>
+      </section>
+
+      <section class="vh-card" aria-labelledby="dashPhrasesTitle">
+        <div class="vh-card-head">
+          <h2 id="dashPhrasesTitle">Quick phrases <span class="vh-count-text" id="kpiPresetsCount"></span></h2>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="dashAddPresetBtn"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add</button>
+        </div>
+        <p class="vh-hint">Choose a phrase to speak it aloud.</p>
+        <ul class="vh-phrase-list" id="dashQuickPhrasesList"></ul>
+      </section>
+
+      <section class="vh-card" aria-labelledby="dashAvatarCardTitle">
+        <h2 id="dashAvatarCardTitle">Avatar and voice</h2>
+        <div class="vh-avatar-row">
+          <canvas id="dashAvatarPreviewCanvas" class="vh-avatar-thumb" width="96" height="96" aria-hidden="true"></canvas>
+          <div class="vh-field">
+            <label for="dashAvatarSelect">Signing avatar</label>
+            <select id="dashAvatarSelect" class="form-select"></select>
+          </div>
+        </div>
+        <div class="vh-field">
+          <label for="dashVoiceSelect">Voice in English</label>
+          <select id="dashVoiceSelect" class="form-select"></select>
+        </div>
+        <div class="vh-field">
+          <label for="dashKhayaVoiceSelect">Voice in Twi, Fante, Ga and Ewe</label>
+          {{ ui.khaya_voice_select("dashKhayaVoiceSelect") }}
+        </div>
+        <button type="button" class="btn btn-outline-secondary w-100" id="dashOpenTestSigningBtn">
+          <i class="bi bi-play-fill" aria-hidden="true"></i>See this avatar sign
+        </button>
+        <button type="button" class="btn btn-outline-secondary w-100" data-bs-toggle="offcanvas" data-bs-target="#vhPersonalizationDrawer" aria-controls="vhPersonalizationDrawer" data-settings-section="setBackground">
+          <i class="bi bi-palette" aria-hidden="true"></i>Avatar background
+        </button>
+      </section>
+    </div>
+  </div>
+</section>

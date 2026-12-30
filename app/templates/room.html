@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% import "partials/_ui.html" as ui %}
+
+{# The partner's page in a conversation on two devices (room_guest.js). Made for a phone, without an account. #}
+
+{% block title %}Talk with your partner | VisualHandGH{% endblock %}
+{% block head %}<meta name="robots" content="noindex" />{% endblock %}
+
+{% block body %}
+<main id="main-content" class="vh-room" data-room-code="{{ room_code or '' }}">
+  <header class="vh-room-head">
+    <span class="vh-brand-link">{{ ui.brand_emblem() }}<span class="vh-brand-name">VisualHandGH</span></span>
+  </header>
+
+  {% if not room_code %}
+  <section class="vh-card vh-room-page">
+    <h1>Enter the code</h1>
+    {% if problem %}<p class="vh-room-problem" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>{{ problem }}</p>{% endif %}
+    <form action="/room" method="get" class="vh-field">
+      <label for="roomCodeInput">The 6 letters and numbers on your partner’s screen</label>
+      <div class="vh-reply-row">
+        <input id="roomCodeInput" name="code" class="form-control vh-room-code-input" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
+        <button type="submit" class="btn btn-primary">Continue</button>
+      </div>
+    </form>
+  </section>
+  {% else %}
+
+  <section id="roomWelcome" class="vh-card vh-room-page">
+    <h1>Talk with your Deaf partner</h1>
+    <p>What they sign appears here and is spoken by this phone. You answer by speaking or typing.</p>
+    <button type="button" class="btn btn-primary vh-room-big-btn" id="roomJoinBtn"><i class="bi bi-volume-up-fill" aria-hidden="true"></i>Turn on sound and join</button>
+    <p id="roomJoinProblem" class="vh-room-problem" role="alert"></p>
+    <p class="vh-hint">Your words are turned into text and signing by Sign-Speak, and in Ghanaian languages by Khaya AI. By joining you agree to Sign-Speak’s <a href="https://www.sign-speak.com/legal/customer" target="_blank" rel="noopener">terms</a> and <a href="https://www.sign-speak.com/legal/privacy" target="_blank" rel="noopener">privacy policy</a>. Do not use this in an emergency.</p>
+  </section>
+
+  <section id="roomChat" class="vh-room-chat d-none" aria-labelledby="roomChatTitle">
+    <h1 id="roomChatTitle" class="visually-hidden">Your conversation</h1>
+    <div class="vh-room-status">
+      <span id="roomGuestBadge" class="vh-state-badge vh-badge-warning" role="status"><span id="roomGuestBadgeText">Connecting…</span></span>
+      <span id="roomSpeakingBadge" class="vh-state-badge vh-badge-info d-none"><i class="bi bi-volume-up-fill" aria-hidden="true"></i>Speaking</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="roomSoundBtn" aria-pressed="true"><i id="roomSoundIcon" class="bi bi-volume-up-fill" aria-hidden="true"></i><span id="roomSoundLabel">Sound on</span></button>
+    </div>
+    <p id="roomDemoNote" class="vh-room-demo d-none"><strong>Demo Mode.</strong> Example voices and answers, without credits.</p>
+    <p id="roomKhayaNote" class="vh-hint d-none">Khaya AI keeps recordings for up to 30 days.</p>
+    <div class="vh-room-scroll" tabindex="0" role="log" aria-label="Messages">
+      <p id="roomEmpty" class="vh-hint">You are connected. Say hello, or wait for the first message.</p>
+      <ol id="roomMessages" class="vh-room-messages"></ol>
+    </div>
+    <div class="vh-room-answer">
+      <p id="roomPartnerDoing" class="vh-interim-line" aria-live="polite"></p>
+      <p id="roomNote" class="vh-room-note" role="status"></p>
+      <button type="button" class="btn btn-primary vh-room-big-btn" id="roomTalkBtn" data-state="ready"><i id="roomTalkIcon" class="bi bi-mic-fill" aria-hidden="true"></i><span id="roomTalkLabel">Speak</span><span data-room-language></span><span id="roomTalkTime"></span></button>
+      <p id="roomNoMicNote" class="vh-hint d-none">Please type. Speaking needs a secure (https) address.</p>
+      <form id="roomForm" class="vh-reply-row">
+        <label for="roomInput" class="visually-hidden">Type your answer<span data-room-language></span></label>
+        <input id="roomInput" class="form-control" maxlength="4000" placeholder="Type your answer" autocomplete="off" />
+        <button type="submit" class="btn btn-primary" id="roomSendBtn"><i class="bi bi-send-fill" aria-hidden="true"></i>Send</button>
+      </form>
+    </div>
+    <audio id="roomAudio" preload="none"></audio>
+  </section>
+
+  <section id="roomEnded" class="vh-card vh-room-page d-none">
+    <h1 id="roomEndedTitle" tabindex="-1">The conversation has ended</h1>
+    <p>The messages are deleted from this page and from the room. Thank you for taking the time.</p>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+{% if room_code %}<script type="module" src="{{ url_for('static', filename='js/room_guest.js') }}"></script>{% endif %}
+{% endblock %}

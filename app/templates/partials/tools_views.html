@@ -1,0 +1,215 @@
+{% import "partials/_ui.html" as ui %}
+
+<!-- ASL TO TEXT -->
+<section id="view-asl-to-text" class="vh-view{{ '' if initial_view == 'asl-to-text' else ' d-none' }}" data-view="asl-to-text" aria-labelledby="aslTitle">
+  {{ ui.page_header("aslTitle", "ASL to text", "Turn a video of signing into writing, in English and in another language if you like.", "Tools") }}
+  <div class="vh-tool-grid">
+    <section class="vh-card" aria-labelledby="aslInTitle">
+      <h2 id="aslInTitle">Your video</h2>
+      {{ ui.camera_stage("toolAslPreviewVideo", "toolAslCamEmpty", "ASL video", "Record yourself signing, or choose a video") }}
+      <div class="vh-btn-row">
+        <button type="button" class="btn btn-outline-secondary" id="toolAslRecordBtn"><i class="bi bi-record-circle" aria-hidden="true"></i>Record</button>
+        <button type="button" class="btn btn-danger d-none" id="toolAslStopRecordBtn"><i class="bi bi-stop-fill" aria-hidden="true"></i>Stop recording (<span id="toolAslRecTimer">0s</span>)</button>
+        <input id="toolAslFileInput" type="file" accept="video/*" class="visually-hidden vh-file-input" />
+        <label for="toolAslFileInput" class="btn btn-outline-secondary"><i class="bi bi-upload" aria-hidden="true"></i>Choose a video</label>
+      </div>
+      <p id="toolAslFileInfo" class="vh-hint" role="status">No video yet.</p>
+      <div class="vh-field">
+        <label for="toolAslLanguageSelect">Show and speak it in</label>
+        {{ ui.language_select("toolAslLanguageSelect") }}
+        <span class="vh-hint d-none" data-only-for="khaya">The English is always shown too.</span>
+      </div>
+      <button type="button" class="btn btn-primary btn-lg" id="toolAslTranslateBtn" disabled><i class="bi bi-translate" aria-hidden="true"></i><span>Translate to <span data-language-name>English</span></span></button>
+      {{ ui.progress("toolAsl", "Translation progress") }}
+      <button type="button" class="btn vh-btn-danger-quiet d-none" id="toolAslDeleteFileBtn"><i class="bi bi-trash3" aria-hidden="true"></i><span>Delete uploaded video</span></button>
+      <details class="vh-details">
+        <summary>Advanced</summary>
+        <div class="vh-field">
+          <label for="toolAslModelSelect">Translation quality</label>
+          <select id="toolAslModelSelect" class="form-select">
+            <option value="iris.5.glance" selected>Balanced (recommended)</option>
+            <option value="iris.5.view">More accurate</option>
+            <option value="iris.5.gaze">Best for long videos</option>
+            <option value="iris.5.glimpse">Fastest</option>
+          </select>
+        </div>
+      </details>
+    </section>
+
+    <section class="vh-card" aria-labelledby="aslOutTitle">
+      <h2 id="aslOutTitle"><span data-language-name>English</span> text</h2>
+      <div class="vh-caption-panel vh-grow">
+        <div id="toolAslResultText" class="vh-large-caption" aria-live="polite" data-placeholder>The translation appears here.</div>
+      </div>
+      <div class="vh-btn-row">
+        <button type="button" class="btn btn-outline-secondary" id="toolAslSpeakBtn" disabled><i class="bi bi-volume-up" aria-hidden="true"></i>Speak aloud</button>
+        <button type="button" class="btn btn-outline-secondary" id="toolAslCopyBtn" disabled><i class="bi bi-clipboard" aria-hidden="true"></i>Copy text</button>
+      </div>
+      <audio id="toolAslTtsAudio" controls class="w-100 d-none" aria-label="Spoken version of the translation"></audio>
+    </section>
+  </div>
+</section>
+
+<!-- TEXT TO ASL -->
+<section id="view-text-to-avatar" class="vh-view{{ '' if initial_view == 'text-to-avatar' else ' d-none' }}" data-view="text-to-avatar" aria-labelledby="avTitle">
+  {{ ui.page_header("avTitle", "Text to ASL", "Type a message and watch an avatar sign it.", "Tools") }}
+  <div class="vh-tool-grid">
+    <section class="vh-card" aria-labelledby="avInTitle">
+      <h2 id="avInTitle">Your message</h2>
+      <div class="vh-field">
+        <label for="toolAvatarLanguageSelect">Language you type in</label>
+        {{ ui.language_select("toolAvatarLanguageSelect") }}
+        <span class="vh-hint d-none" data-only-for="khaya">It is put into English first. The avatar signs the English, and you can read it under the video.</span>
+      </div>
+      <div class="vh-field">
+        <label for="toolAvatarTextInput"><span data-language-name>English</span> text to sign</label>
+        <textarea id="toolAvatarTextInput" class="form-control" rows="4" maxlength="10000" placeholder="For example: Where would you like to meet?"></textarea>
+      </div>
+      <div class="vh-field">
+        <h3>Or choose a quick phrase</h3>
+        <div id="toolAvatarPresetsBar" class="vh-chip-row"></div>
+      </div>
+      <div class="vh-field">
+        <label for="toolAvatarSelect">Signing avatar</label>
+        <select id="toolAvatarSelect" class="form-select"></select>
+      </div>
+      <button type="button" class="btn btn-primary btn-lg" id="toolAvatarGenerateBtn"><i class="bi bi-person-video3" aria-hidden="true"></i>Make ASL video</button>
+      {{ ui.progress("toolAvatar", "Video progress") }}
+      <details class="vh-details">
+        <summary>Advanced</summary>
+        <div class="vh-field">
+          <label for="toolAvatarModelSelect">Signing model</label>
+          <select id="toolAvatarModelSelect" class="form-select"></select>
+        </div>
+      </details>
+    </section>
+
+    <section class="vh-card" aria-labelledby="avOutTitle">
+      <h2 id="avOutTitle">ASL video</h2>
+      <div class="vh-media-stage vh-avatar-stage">
+        <span class="vh-stage-label">ASL video</span>
+        <video id="toolAvatarResultVideo" controls playsinline class="vh-video-feed d-none" aria-label="Avatar signing your message"></video>
+        <div id="toolAvatarResultEmpty" class="vh-stage-empty"><i class="bi bi-play-btn" aria-hidden="true"></i><span>Your ASL video plays here</span></div>
+      </div>
+      <p id="toolAvatarCaption" class="vh-video-caption d-none"></p>
+      <div class="vh-btn-row">
+        <button type="button" class="btn btn-outline-secondary" id="toolAvatarReplayBtn" disabled><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Play again</button>
+        <a id="toolAvatarDownloadLink" class="btn btn-outline-secondary d-none" download="visualhandgh-asl-avatar.mp4"><i class="bi bi-download" aria-hidden="true"></i>Download video</a>
+        <div class="form-check form-switch vh-switch">
+          <input class="form-check-input" type="checkbox" role="switch" id="toolAvatarLoopToggle" />
+          <label class="form-check-label" for="toolAvatarLoopToggle">Repeat</label>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- TEXT TO SPEECH -->
+<section id="view-text-to-speech" class="vh-view{{ '' if initial_view == 'text-to-speech' else ' d-none' }}" data-view="text-to-speech" aria-labelledby="ttsTitle">
+  {{ ui.page_header("ttsTitle", "Text to speech (multilingual)", "Type a message and have it spoken aloud for hearing people.", "Tools") }}
+  <div class="vh-tool-grid">
+    <section class="vh-card" aria-labelledby="ttsInTitle">
+      <h2 id="ttsInTitle">Your message</h2>
+      <div class="vh-field">
+        <label for="toolTtsLanguageSelect">Speak it in</label>
+        {{ ui.language_select("toolTtsLanguageSelect") }}
+      </div>
+      <div class="form-check form-switch vh-switch d-none" data-only-for="khaya">
+        <input class="form-check-input" type="checkbox" role="switch" id="toolTtsTranslateToggle" aria-describedby="toolTtsTranslateHint" checked />
+        <label class="form-check-label" for="toolTtsTranslateToggle">Translate from English first</label>
+        <span class="vh-hint" id="toolTtsTranslateHint">Turn this off if you type in <span data-language-name></span> yourself.</span>
+      </div>
+      <div class="vh-field">
+        <div class="vh-caption-head">
+          <label for="toolTtsInput"><span id="toolTtsInputLanguage">English</span> text to speak</label>
+          <span id="toolTtsCharCount" class="vh-hint">0 / 4,096</span>
+        </div>
+        <textarea id="toolTtsInput" class="form-control" rows="4" maxlength="4096" placeholder="For example: I am Deaf. Please look at me when you talk."></textarea>
+      </div>
+      <div class="vh-field">
+        <h3>Or speak a quick phrase now</h3>
+        <div id="toolTtsPresetsBar" class="vh-chip-row"></div>
+      </div>
+      <div class="vh-field d-none" data-only-for="khaya">
+        <label for="toolTtsKhayaVoiceSelect">Voice</label>
+        {{ ui.khaya_voice_select("toolTtsKhayaVoiceSelect") }}
+      </div>
+      <div class="vh-field" data-only-for="english">
+        <label for="toolTtsVoiceSelect">Voice</label>
+        <select id="toolTtsVoiceSelect" class="form-select">
+          <option value="default-female">English Natural (Female)</option>
+          <option value="default-male">English Natural (Male)</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary btn-lg" id="toolTtsSpeakBtn"><i class="bi bi-volume-up-fill" aria-hidden="true"></i>Speak aloud</button>
+    </section>
+
+    <section class="vh-card" aria-labelledby="ttsOutTitle">
+      <h2 id="ttsOutTitle">What is being said</h2>
+      <div class="vh-caption-panel vh-grow">
+        <div class="vh-speech-status">
+          <span id="toolTtsStatusIcon" class="vh-sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <strong id="toolTtsStatusText" role="status">Ready</strong>
+        </div>
+        <div id="toolTtsCaption" class="vh-large-caption" data-placeholder>The words show here while they are spoken, so you always know what others hear.</div>
+      </div>
+      <audio id="toolTtsAudioPlayer" controls class="w-100 d-none" aria-label="Spoken message"></audio>
+      <div class="vh-btn-row">
+        <button type="button" class="btn btn-outline-secondary" id="toolTtsReplayBtn" disabled><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Speak again</button>
+        <a id="toolTtsDownloadLink" class="btn btn-outline-secondary d-none" download="visualhandgh-speech.mp3"><i class="bi bi-download" aria-hidden="true"></i>Download MP3</a>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- SPEECH TO TEXT -->
+<section id="view-speech-to-text" class="vh-view{{ '' if initial_view == 'speech-to-text' else ' d-none' }}" data-view="speech-to-text" aria-labelledby="sttTitle">
+  {{ ui.page_header("sttTitle", "Speech to text (multilingual)", "Read what people say in large captions.", "Tools") }}
+  <div class="vh-tool-grid">
+    <section class="vh-card" aria-labelledby="sttInTitle">
+      <h2 id="sttInTitle">Listen</h2>
+      <div class="vh-field">
+        <label for="toolSttLanguageSelect">People speak</label>
+        {{ ui.language_select("toolSttLanguageSelect") }}
+      </div>
+      <div class="vh-option" data-only-for="english">
+        <h3>Live captions</h3>
+        <p class="vh-hint">Shows words as people speak. Uses your browser, not Sign-Speak credits.</p>
+        <button type="button" class="btn btn-primary btn-lg" id="toolSttLiveToggleBtn"><i class="bi bi-badge-cc" aria-hidden="true"></i><span id="toolSttLiveLabel">Start live captions</span></button>
+      </div>
+      <div class="vh-option">
+        <h3>From a recording</h3>
+        <p class="vh-hint" data-only-for="english">More accurate. Uses Sign-Speak credits.</p>
+        <p class="vh-hint d-none" data-only-for="khaya">Uses Khaya credits. Khaya AI keeps the recording for up to 30 days. For captions while people speak, use Live conversation.</p>
+        <div class="form-check form-switch vh-switch d-none" data-only-for="khaya">
+          <input class="form-check-input" type="checkbox" role="switch" id="toolSttTranslateToggle" checked />
+          <label class="form-check-label" for="toolSttTranslateToggle">Also translate to English</label>
+        </div>
+        <div class="vh-btn-row">
+          <button type="button" class="btn btn-outline-secondary" id="toolSttRecordBtn"><i class="bi bi-mic-fill" aria-hidden="true"></i>Record</button>
+          <button type="button" class="btn btn-danger d-none" id="toolSttStopBtn"><i class="bi bi-stop-fill" aria-hidden="true"></i>Stop recording (<span id="toolSttRecTimer">0s</span>)</button>
+          <input id="toolSttFileInput" type="file" accept="audio/*,video/*" class="visually-hidden vh-file-input" />
+          <label for="toolSttFileInput" class="btn btn-outline-secondary"><i class="bi bi-upload" aria-hidden="true"></i>Choose a file</label>
+        </div>
+        <p id="toolSttFileInfo" class="vh-hint" role="status">No recording yet.</p>
+        <button type="button" class="btn btn-outline-secondary" id="toolSttTranscribeBtn" disabled><i class="bi bi-file-earmark-text" aria-hidden="true"></i>Turn recording into text</button>
+        {{ ui.progress("toolStt", "Transcription progress") }}
+        <button type="button" class="btn vh-btn-danger-quiet d-none" id="toolSttDeleteFileBtn"><i class="bi bi-trash3" aria-hidden="true"></i><span>Delete uploaded recording</span></button>
+      </div>
+    </section>
+
+    <section class="vh-card" aria-labelledby="sttOutTitle">
+      <div class="vh-card-head">
+        <h2 id="sttOutTitle">Captions</h2>
+        <span id="toolSttStatusBadge" class="vh-state-badge vh-badge-idle" role="status">Ready</span>
+      </div>
+      <div class="vh-caption-panel vh-grow">
+        <div id="toolSttResultText" class="vh-xl-caption" aria-live="polite" data-placeholder>Words appear here as large captions.</div>
+      </div>
+      <div class="vh-btn-row">
+        <button type="button" class="btn btn-outline-secondary" id="toolSttCopyBtn" disabled><i class="bi bi-clipboard" aria-hidden="true"></i>Copy text</button>
+        <button type="button" class="btn btn-outline-secondary" id="toolSttDownloadBtn" disabled><i class="bi bi-download" aria-hidden="true"></i>Download text</button>
+      </div>
+    </section>
+  </div>
+</section>

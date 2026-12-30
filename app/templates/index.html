@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% import "partials/_ui.html" as ui %}
+
+{% set page_titles = {
+  "dashboard": "Dashboard",
+  "live-session": "Live conversation",
+  "asl-to-text": "ASL to text",
+  "text-to-avatar": "Text to ASL",
+  "text-to-speech": "Text to speech (multilingual)",
+  "speech-to-text": "Speech to text (multilingual)",
+} %}
+
+{% macro nav_item(view, href, icon, label) %}
+<li>
+  <a href="{{ href }}" class="vh-nav-item{{ ' active' if view == initial_view }}" data-nav-view="{{ view }}" title="{{ label }}"{% if view == initial_view %} aria-current="page"{% endif %}>
+    <i class="bi {{ icon }}" aria-hidden="true"></i>
+    <span class="vh-nav-title">{{ label }}</span>
+  </a>
+</li>
+{% endmacro %}
+
+{% block title %}{{ page_titles[initial_view] }} | VisualHandGH{% endblock %}
+
+{% block body %}
+<div class="vh-shell" id="vhAppShell">
+  <!-- Sidebar on large screens, slide-in menu on small ones -->
+  <aside class="vh-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="vhSidebarNav" aria-labelledby="vhSidebarBrandTitle">
+    <div class="vh-sidebar-header">
+      <a href="/" class="vh-brand-link" data-nav-view="dashboard" title="VisualHandGH dashboard">
+        {{ ui.brand_emblem() }}
+        <span id="vhSidebarBrandTitle" class="vh-brand-name">VisualHandGH</span>
+      </a>
+      <button type="button" class="btn vh-icon-btn d-none d-lg-inline-flex" id="vhSidebarCollapseBtn" aria-expanded="true" aria-controls="vhSidebarNav" aria-label="Collapse menu" title="Collapse menu">
+        <i class="bi bi-layout-sidebar" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#vhSidebarNav" aria-label="Close menu"></button>
+    </div>
+
+    <nav class="vh-sidebar-nav" aria-label="Main">
+      <ul class="vh-nav-list">
+        {{ nav_item("dashboard", "/", "bi-house-door", "Dashboard") }}
+        {{ nav_item("live-session", "/live", "bi-chat-square-text", "Live conversation") }}
+      </ul>
+      <h2 class="vh-nav-heading" id="vhNavTools">Tools</h2>
+      <ul class="vh-nav-list" aria-labelledby="vhNavTools">
+        {{ nav_item("asl-to-text", "/asl-to-text", "bi-hand-index-thumb", "ASL to text") }}
+        {{ nav_item("text-to-avatar", "/text-to-avatar", "bi-person-video3", "Text to ASL") }}
+        {{ nav_item("text-to-speech", "/text-to-speech", "bi-volume-up", page_titles["text-to-speech"]) }}
+        {{ nav_item("speech-to-text", "/speech-to-text", "bi-mic", page_titles["speech-to-text"]) }}
+      </ul>
+    </nav>
+
+    <div class="vh-sidebar-footer">
+      <button type="button" class="vh-nav-item d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#vhPersonalizationDrawer" aria-controls="vhPersonalizationDrawer">
+        <i class="bi bi-gear" aria-hidden="true"></i><span class="vh-nav-title">Settings</span>
+      </button>
+      <div class="form-check form-switch vh-switch vh-demo-switch" title="Demo Mode">
+        <input class="form-check-input" type="checkbox" role="switch" id="vhDemoModeToggle" aria-describedby="vhDemoModeHint" />
+        <label class="form-check-label" for="vhDemoModeToggle">Demo Mode</label>
+      </div>
+      <p id="vhDemoModeHint" class="vh-hint">Try everything with example data. Uses no credits.</p>
+    </div>
+  </aside>
+
+  <div class="vh-main-column">
+    <header class="vh-topbar">
+      <div class="vh-topbar-inner">
+        <button type="button" class="btn vh-icon-btn d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#vhSidebarNav" aria-controls="vhSidebarNav" aria-label="Open menu" title="Menu">
+          <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+
+        <div class="vh-search" id="vhSearch" role="search">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <label for="vhGlobalSearch" class="visually-hidden">Search conversations, phrases and pages</label>
+          <input id="vhGlobalSearch" type="search" class="form-control" placeholder="Search" autocomplete="off" aria-controls="vhSearchResults" aria-describedby="vhSearchStatus" />
+          <kbd aria-hidden="true">Ctrl K</kbd>
+          <div id="vhSearchResults" class="vh-search-results d-none"></div>
+          <span id="vhSearchStatus" class="visually-hidden" role="status"></span>
+        </div>
+
+        <div class="vh-topbar-actions">
+          <a href="/live" class="btn btn-primary btn-sm d-none" id="vhLiveReturnBtn" data-nav-view="live-session">
+            <span class="vh-inline-dot bg-white" aria-hidden="true"></span>
+            <span>Conversation on<span class="vh-wide-only">: go back</span></span>
+          </a>
+          <span id="vhApiStatusBadge" class="vh-status-pill vh-pill-neutral" role="status">
+            <span class="vh-inline-dot" aria-hidden="true"></span>
+            <span id="vhApiStatusText">Checking…</span>
+          </span>
+          <button type="button" class="btn vh-bar-btn vh-theme-btn" id="vhQuickThemeToggle" title="Switch between light and dark">
+            <i class="bi bi-moon" id="vhQuickThemeIcon" aria-hidden="true"></i>
+            <span class="vh-bar-label" id="vhQuickThemeState">Dark</span>
+          </button>
+          <div class="dropdown">
+            <button type="button" class="btn vh-bar-btn" id="vhActivityBellBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Messages">
+              <i class="bi bi-bell" aria-hidden="true"></i>
+              <span class="vh-bar-label">Messages</span>
+              <span id="vhActivityCount" class="vh-count d-none">0</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end vh-notif-menu" aria-labelledby="vhActivityBellBtn">
+              <div class="vh-notif-head">
+                <h2>Messages</h2>
+                <button type="button" class="btn btn-link btn-sm" id="vhClearActivityBtn">Clear all</button>
+              </div>
+              <ul id="vhActivityLogList" class="vh-activity-list">
+                <li class="vh-activity-empty">No messages yet. Everything the app tells you is kept here in writing.</li>
+              </ul>
+            </div>
+          </div>
+          <button type="button" class="btn vh-bar-btn" data-bs-toggle="offcanvas" data-bs-target="#vhPersonalizationDrawer" aria-controls="vhPersonalizationDrawer" title="Settings">
+            <i class="bi bi-gear" aria-hidden="true"></i>
+            <span class="vh-bar-label">Settings</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Important messages stay here until they are closed -->
+    <div id="vhGlobalAlertSlot" class="vh-alert-slot d-none" aria-live="assertive"></div>
+
+    <main id="main-content" class="vh-content" tabindex="-1">
+      {% include "partials/dashboard.html" %}
+      {% include "partials/live_session.html" %}
+      {% include "partials/tools_views.html" %}
+    </main>
+  </div>
+</div>
+
+{% include "partials/personalization_offcanvas.html" %}
+{% include "partials/big_card.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/ui.js') }}"></script>
+{% endblock %}

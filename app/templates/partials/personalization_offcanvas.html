@@ -1,0 +1,195 @@
+{% import "partials/_ui.html" as ui %}
+<!-- Settings. Saved in this browser only. -->
+<div class="offcanvas offcanvas-end vh-personalization-drawer" tabindex="-1" id="vhPersonalizationDrawer" aria-labelledby="vhPersonalizationTitle">
+  <div class="offcanvas-header">
+    <div>
+      <h2 class="offcanvas-title" id="vhPersonalizationTitle">Settings</h2>
+      <p class="vh-hint">Saved automatically in this browser</p>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close settings"></button>
+  </div>
+
+  <div class="offcanvas-body">
+    <section class="vh-settings-group" aria-labelledby="setDisplay">
+      <h3 id="setDisplay">Display</h3>
+      <div class="vh-field">
+        <label for="prefFontSizeSelect">Text size</label>
+        {{ ui.size_select("prefFontSizeSelect", "fontSize") }}
+      </div>
+      <div class="vh-field">
+        <label for="prefCaptionSizeSelect">Caption size</label>
+        {{ ui.size_select("prefCaptionSizeSelect", "captionSize") }}
+        <span class="vh-hint">For the words people say and sign.</span>
+      </div>
+      <div class="vh-field">
+        <label for="prefThemeSelect">Colours</label>
+        <select id="prefThemeSelect" class="form-select">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="system">Match my device</option>
+        </select>
+      </div>
+      {{ ui.pref_switch("prefHoldMessages", "holdMessages", "Keep messages until I close them", "Otherwise short updates close after 8 seconds. Warnings always stay.") }}
+    </section>
+
+    <section class="vh-settings-group" aria-labelledby="setChoice">
+      <h3 id="setChoice">How you communicate</h3>
+      {{ ui.pref_switch("prefCaptions", "showCaptions", "Captions", "Read what others say.") }}
+      {{ ui.pref_switch("prefAutoSign", "autoSign", "Signing avatar", "See what others say in ASL.") }}
+      {{ ui.pref_switch("prefAutoSpeak", "autoSpeak", "Voice", "Your signing is spoken aloud in Side-by-Side.") }}
+      <div class="vh-field">
+        <label for="prefSpeakCheck">Before speaking what I sign</label>
+        {{ ui.speak_check_select("prefSpeakCheck") }}
+        <span class="vh-hint">Your English text appears first, so you can change it or stop it.</span>
+      </div>
+      {{ ui.pref_switch("prefAutoSignAi", "autoSignAi", "Sign AI answers", "The avatar signs what the AI assistant replies.") }}
+    </section>
+
+    <section class="vh-settings-group" aria-labelledby="setAvatar">
+      <h3 id="setAvatar">Avatar, voice and AI</h3>
+      <div class="vh-field">
+        <label for="prefAvatarSelect">Signing avatar</label>
+        <select id="prefAvatarSelect" class="form-select"></select>
+      </div>
+      <div class="vh-field">
+        <label for="prefLanguageSelect">Hearing people speak</label>
+        {{ ui.language_select("prefLanguageSelect") }}
+        <span class="vh-hint">For live conversations and the tools. Sign-to-AI is always in English.</span>
+      </div>
+      <div class="vh-field">
+        <label for="prefVoiceSelect">Voice in English</label>
+        <select id="prefVoiceSelect" class="form-select"></select>
+      </div>
+      <div class="vh-field">
+        <label for="prefKhayaVoiceSelect">Voice in Twi, Fante, Ga and Ewe</label>
+        {{ ui.khaya_voice_select("prefKhayaVoiceSelect") }}
+      </div>
+      <div class="vh-field">
+        <label for="prefAiProviderSelect">AI assistant</label>
+        <select id="prefAiProviderSelect" class="form-select">
+          <option value="gemini">Gemini</option>
+          <option value="openai">ChatGPT (OpenAI)</option>
+          <option value="claude">Claude (Anthropic)</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="vh-settings-group" aria-labelledby="setBackground">
+      <h3 id="setBackground" tabindex="-1">Background settings</h3>
+      <p class="vh-hint">Choose the colour behind the signing avatar.</p>
+      <div class="vh-media-stage vh-background-preview">
+        <span class="vh-stage-label">Preview</span>
+        {% include "partials/_signer_preview.html" %}
+      </div>
+      <p id="prefBackgroundStatus" class="vh-check-line" role="status"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span></span></p>
+      <fieldset class="vh-swatches">
+        <legend>Ready-made colours</legend>
+        {% for name, colour in [("Default", ""), ("White", "#ffffff"), ("Light grey", "#dfe3ea"), ("Cream", "#fff4d6"), ("Sky blue", "#bfdcff"), ("Mint", "#c8efd9"), ("Lilac", "#ddd3fb"), ("Yellow", "#ffe08a")] %}
+        <label class="vh-swatch">
+          <input type="radio" name="avatarBackground" value="{{ colour }}" class="visually-hidden" />
+          <span class="vh-swatch-colour"{% if colour %} style="background-color: {{ colour }}"{% endif %}>{% if not colour %}<i class="bi bi-person-fill" aria-hidden="true"></i>{% endif %}<i class="bi bi-check-circle-fill" aria-hidden="true"></i></span>
+          <span>{{ name }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <label class="btn btn-outline-secondary vh-colour-picker">
+        <i class="bi bi-palette" aria-hidden="true"></i>Pick any other colour
+        <span id="prefBackgroundPickerInUse" class="vh-in-use d-none"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>In use</span>
+        <input type="color" id="prefBackgroundPicker" value="#ffffff" />
+      </label>
+      {{ ui.pref_switch("prefClearBackground", "clearBackground", "Keep signing easy to see", "If a colour would hide the hands, face or arms, a lighter shade of it is used.") }}
+      <button type="button" class="btn btn-outline-secondary" id="prefBackgroundResetBtn"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset to default</button>
+      <p class="vh-hint">Videos you already made keep their background.</p>
+    </section>
+
+    <section class="vh-settings-group" aria-labelledby="setPhrases">
+      <h3 id="setPhrases">Quick phrases</h3>
+      <form id="prefAddPhraseForm" class="vh-field">
+        <label for="prefNewPhraseInput">Add a phrase</label>
+        <div class="vh-reply-row">
+          <input id="prefNewPhraseInput" type="text" class="form-control" maxlength="240" autocomplete="off" />
+          <button type="submit" class="btn btn-primary">Add</button>
+        </div>
+      </form>
+      <ul id="prefPhrasesList" class="vh-phrase-list"></ul>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="prefRestorePhrasesBtn">Bring back the starter phrases</button>
+    </section>
+
+    <section class="vh-settings-group" aria-labelledby="setPhone">
+      <h3 id="setPhone">Phone calls</h3>
+      <div class="vh-field">
+        <label for="prefPhoneIntro">Spoken when you choose “Introduce me”</label>
+        <textarea id="prefPhoneIntro" class="form-control" rows="4" maxlength="400"></textarea>
+      </div>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="prefPhoneIntroResetBtn">Use the usual text</button>
+    </section>
+
+    <details class="vh-settings-group vh-details">
+      <summary>Advanced</summary>
+      <div class="vh-field">
+        <label for="prefSlgModelSelect">Signing model</label>
+        <select id="prefSlgModelSelect" class="form-select"></select>
+      </div>
+      <dl class="vh-tech-list" id="vhCreditsBox">
+        <div><dt>Sign-Speak service</dt><dd id="vhCreditsValue">Checking…</dd></div>
+        <div><dt>Khaya AI (Twi, Fante, Ga, Ewe)</dt><dd id="vhKhayaValue">Checking…</dd></div>
+        <div><dt>Live connection (WebRTC)</dt><dd id="vhWebRtcBadgeText">Checking…</dd></div>
+        <div><dt>Models in use</dt><dd id="kpiPipelineValue">iris.5.glance, asr.1</dd></div>
+      </dl>
+      <p class="vh-hint d-none" id="vhSetupHint">To set up live signing, add <code>SIGN_SPEAK_SECRET_KEY</code> to the <code>.env</code> file and restart the server.</p>
+    </details>
+
+    <section class="vh-settings-group">
+      <button type="button" class="btn btn-outline-secondary w-100" id="prefResetDefaultsBtn">Reset settings</button>
+      <p class="vh-hint">Your phrases, phone introduction and conversations are kept.</p>
+    </section>
+  </div>
+</div>
+
+<!-- Saved conversation -->
+<div class="modal fade" id="vhTranscriptModal" tabindex="-1" aria-labelledby="vhTranscriptModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="vhTranscriptModalTitle">Conversation</h2>
+          <p id="vhTranscriptModalMeta" class="vh-hint"></p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close conversation"></button>
+      </div>
+      <div class="modal-body" id="vhTranscriptModalBody" tabindex="0"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn vh-btn-danger-quiet me-auto" id="vhTranscriptModalDeleteBtn"><i class="bi bi-trash3" aria-hidden="true"></i>Delete</button>
+        <button type="button" class="btn btn-outline-secondary" id="vhTranscriptModalDownloadBtn"><i class="bi bi-download" aria-hidden="true"></i>Download text</button>
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Asks before anything is deleted or reset -->
+<dialog class="vh-dialog" id="vhConfirmDialog" aria-labelledby="vhConfirmTitle" aria-describedby="vhConfirmText">
+  <form method="dialog">
+    <h2 id="vhConfirmTitle"></h2>
+    <p id="vhConfirmText"></p>
+    <div class="vh-dialog-actions">
+      <button class="btn btn-outline-secondary" value="cancel" autofocus>Cancel</button>
+      <button class="btn btn-danger" value="ok" id="vhConfirmOkBtn">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Add or edit a quick phrase -->
+<dialog class="vh-dialog" id="vhPhraseDialog" aria-labelledby="vhPhraseTitle">
+  <form method="dialog" id="vhPhraseForm">
+    <h2 id="vhPhraseTitle">Edit phrase</h2>
+    <div class="vh-field">
+      <label for="vhPhraseInput">Phrase</label>
+      <input id="vhPhraseInput" type="text" class="form-control" maxlength="240" autocomplete="off" autofocus />
+    </div>
+    <div class="vh-dialog-actions">
+      <button type="button" class="btn btn-outline-secondary" id="vhPhraseCancelBtn">Cancel</button>
+      <button type="submit" class="btn btn-primary" value="ok">Save</button>
+    </div>
+  </form>
+</dialog>
