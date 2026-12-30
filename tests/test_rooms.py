@@ -359,9 +359,8 @@ def test_rooms_work_without_any_key(unconfigured_client):
     assert unconfigured_client.post("/api/rooms", json={"demo": "yes"}).status_code == 400
 
 
-@pytest.mark.parametrize("name", ["Procfile", "render.yaml"])
-def test_the_server_runs_as_one_worker_because_rooms_are_in_its_memory(name):
-    settings = (Path(__file__).parent.parent / name).read_text(encoding="utf-8")
+def test_the_server_runs_as_one_worker_because_rooms_are_in_its_memory():
+    settings = (Path(__file__).parent.parent / "Procfile").read_text(encoding="utf-8")
     command = next(line for line in settings.splitlines() if "gunicorn" in line)
     assert "--workers 1 " in command
     assert "--worker-class gthread" in command

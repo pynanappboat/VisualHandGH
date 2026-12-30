@@ -34,7 +34,7 @@ Code: `live_modes.js` (what differs in each mode), `clinic_mode.js`, `big_card.j
 
 - **On your own computer**, the phone must be on the same Wi-Fi, and Windows Firewall may ask whether Python may accept connections: allow it for private networks. At such an address (`http://192.168…`) the phone can **type but not speak**, because browsers allow the microphone only on `https`. A hosted app has `https`, and there the phone can do both.
 - **Privacy:** rooms are kept in the server's memory only, never in a file. They end with the conversation, after 2 hours without use, or when the server restarts. One phone can join a room. Each side has a secret key, so knowing the code is not enough to read along once a partner has joined. A recording for Sign-Speak is deleted there after it has become text.
-- **One server process:** a second process would not know the room, so `Procfile` and `render.yaml` start one worker with 8 threads. At most 4 of them hold live streams. Further phones ask for news every 1.5 seconds instead.
+- **One server process:** a second process would not know the room, so `Procfile` starts one worker with 8 threads. At most 4 of them hold live streams. Further phones ask for news every 1.5 seconds instead.
 
 Routes: `POST /api/rooms` → `{room_code, host_key, join_url, same_wifi_only, phone_can_speak}`; `POST /api/rooms/<code>/join` → `{guest_key}`; `POST` and `GET /api/rooms/<code>/messages` (`?since=` the last number); `GET /api/rooms/<code>/events` (Server-Sent Events); `POST /api/rooms/<code>/state`; `DELETE /api/rooms/<code>`; and the pages `GET /room` and `GET /room/<code>`. The key goes in the header `X-Room-Key`.
 
@@ -190,12 +190,13 @@ Unit tests mock Sign-Speak v1, Khaya AI and the AI providers to verify:
 
 ## Deploying Over HTTPS (Render / Railway)
 
-Camera, microphone, and `getDisplayMedia` tab-audio capture require **HTTPS** in production. VisualHandGH includes `ProxyFix`, `Procfile`, and `render.yaml` out of the box:
+Camera, microphone, and `getDisplayMedia` tab-audio capture require **HTTPS** in production. VisualHandGH includes `ProxyFix` and `Procfile` out of the box:
 
-### Render (Blueprint Deploy)
+### Render
 1. Push this repo to GitHub/GitLab.
-2. In Render, click **New + → Blueprint** and select your repository (`render.yaml` configures build, `gunicorn wsgi:app`, and `/api/health`).
-3. Set `SIGN_SPEAK_SECRET_KEY` (and optional `KHAYA_API_KEY` and AI keys) in Render's **Environment** settings.
+2. In Render, click **New + → Web Service** and select your repository.
+3. Set the build command to `pip install -r requirements.txt`, the start command to `gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --worker-class gthread --threads 8 --timeout 120`, and the health check path to `/api/health`.
+4. In Render's **Environment** settings, set `PYTHON_VERSION` to `3.11.11`, `FLASK_SECRET_KEY` to a random value, and `SIGN_SPEAK_SECRET_KEY` (and optional `KHAYA_API_KEY` and AI keys).
 
 ### Railway
 1. Connect your repository in Railway — `Procfile` automatically starts `gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --worker-class gthread --threads 8 --timeout 120`.
