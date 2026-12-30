@@ -121,11 +121,7 @@ pip install -r requirements.txt
 
 ### 2. Configure environment variables (optional for Demo Mode)
 
-```bash
-cp .env.example .env
-```
-
-Edit `.env` to add your keys (kept strictly server-side — never sent to templates or client JS):
+Create a file named `.env` in the project folder and add the keys you need, one per line as `NAME=value` (kept strictly server-side — never sent to templates or client JS):
 
 | Variable | Required? | Purpose |
 |---|---|---|
