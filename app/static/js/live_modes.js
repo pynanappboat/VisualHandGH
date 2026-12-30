@@ -11,10 +11,22 @@
  * Parts of the page marked data-only-mode="lecture phone-call" show only in those modes.
  */
 
+// message: the signer's message box, its card in the drawer, and the line under the camera that it follows while the
+// drawer is closed. In Sign-to-AI the question is always under the camera.
 export const SCREENS = {
-  "side-by-side": { pane: "livePaneOneOnOne", avatarVideo: "liveAvatarVideo" },
-  "meeting-bridge": { pane: "livePaneMeetingBridge", avatarVideo: "mbAvatarVideo" },
-  "sign-to-ai": { pane: "livePaneSignToAi", avatarVideo: "aiAvatarVideo" },
+  "side-by-side": {
+    pane: "livePaneOneOnOne",
+    avatarVideo: "liveAvatarVideo",
+    drawer: "liveToolsDrawer",
+    message: { form: "liveSayForm", card: "liveMessageCard", stageLine: "hearingSlrInterim" },
+  },
+  "meeting-bridge": {
+    pane: "livePaneMeetingBridge",
+    avatarVideo: "mbAvatarVideo",
+    drawer: "mbToolsDrawer",
+    message: { form: "mbSayForm", card: "mbMessageCard", stageLine: "mbOutgoingInterim" },
+  },
+  "sign-to-ai": { pane: "livePaneSignToAi", avatarVideo: "aiAvatarVideo", drawer: "aiToolsDrawer" },
 };
 
 const START_HINT = "Choose Start conversation to turn on your camera.";
@@ -79,13 +91,11 @@ export const LIVE_MODES = {
     hint: "Put the phone on speaker beside this computer, then choose Introduce me.",
     demoActions: ["simulate-caller", "simulate-call-answer"],
     labels: {
-      "#mbInTitle": "The caller",
       "#mbHeardTitle": "What the caller says",
       "#mbAvatarEmpty > span": "The caller is signed here",
       "#mbCaptionsOutput": "Captions of the call appear here.",
       "#mbCaptureAudioLabel": "Listen",
       "#mbStopAudioLabel": "Stop listening",
-      "#mbOutTitle": "Your answer",
       "#mbSaidTitle": "Said to the caller",
       "#mbInputLabel": "Hear the caller through",
       "#mbOutputLabel": "Play your spoken answers through",
@@ -101,7 +111,6 @@ export const LIVE_MODES = {
     hint: "Captions appear when someone speaks. Raise your hand to ask something.",
     demoActions: ["simulate-lecture", "simulate-meeting-question"],
     labels: {
-      "#mbInTitle": "The talk",
       "#mbHeardTitle": "What the speaker says",
       "#mbAvatarEmpty > span": "The talk is signed here",
       "#mbCaptionsOutput": "Captions of the talk appear here, newest first.",

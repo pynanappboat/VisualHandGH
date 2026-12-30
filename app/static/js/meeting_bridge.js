@@ -96,7 +96,7 @@ export class MeetingBridgeController {
 
     this.els = {
       pane: document.getElementById("livePaneMeetingBridge"),
-      outgoingCard: document.getElementById("mbOutgoingCard"),
+      cameraUnit: document.getElementById("mbCameraUnit"),
       captureBtn: document.getElementById("mbCaptureAudioBtn"),
       stopAudioBtn: document.getElementById("mbStopAudioBtn"),
       shareSoundBtn: document.getElementById("mbShareSoundBtn"),
@@ -183,7 +183,7 @@ export class MeetingBridgeController {
       const live = !this.aslLiveToMeeting;
       if (live && !(await this._cameraIsOn())) return;
       this.setAslLive(live);
-      if (live && this.words.cameraOnDemand) this.els.outgoingCard.scrollIntoView({ block: "start" }); // the camera appears there
+      if (live && this.words.cameraOnDemand) this.els.cameraUnit.scrollIntoView({ block: "nearest" }); // the camera has just appeared
     });
 
     this.els.popoutPipBtn?.addEventListener("click", () => this.toggleAvatarPiP());
@@ -346,7 +346,7 @@ export class MeetingBridgeController {
 
     if (!navigator.mediaDevices?.getDisplayMedia) {
       emitGlobalAlert(
-        "This browser cannot share a tab’s sound. Use Chrome or Edge, or choose a device under “Sound devices and setup help”.",
+        "This browser cannot share a tab’s sound. Use Chrome or Edge, or choose a device in Quick Tools, under “Sound devices and setup help”.",
         { variant: "warning" },
       );
       return;
@@ -565,7 +565,6 @@ export class MeetingBridgeController {
       this.els.toggleAslLiveBtn.classList.toggle("btn-success", !live);
     }
     if (this.els.toggleAslLiveText) this.els.toggleAslLiveText.textContent = button;
-    if (cameraOnDemand) document.getElementById("lectureHandLabel").textContent = live ? "Lower hand" : "Raise hand";
     this.els.camStage?.classList.toggle("is-live-alert", live);
   }
 

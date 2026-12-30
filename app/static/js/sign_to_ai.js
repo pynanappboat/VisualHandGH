@@ -73,6 +73,15 @@ export class SignToAiController {
       if (this.els.interimText) this.els.interimText.textContent = "Waiting for signs…";
     });
 
+    // Like a signed sentence, a ready question is only added: the user sends it
+    document.getElementById("aiReadyQuestions")?.addEventListener("click", (e) => {
+      const question = e.target.closest("[data-ai-question]")?.dataset.aiQuestion;
+      const area = this.els.promptBuffer;
+      if (!question || !area) return;
+      if (!area.value.includes(question)) this._addToPrompt(question); // a second tap does not write it twice
+      area.scrollIntoView({ block: "nearest" }); // on a phone the drawer is below the question
+    });
+
     this.els.providerSelect?.addEventListener("change", (e) => {
       updatePrefs({ aiProvider: e.target.value });
     });
@@ -221,13 +230,16 @@ export class SignToAiController {
       this.els.interimText.textContent = `Sentence added. Sign more, or send your ${this.role ? "reply" : "question"}.`;
     }
 
+    this._addToPrompt(clean);
+    this.promptSigned = true;
+  }
+
+  _addToPrompt(text) {
     const area = this.els.promptBuffer;
     if (!area) return;
-
     const existing = area.value.trim();
-    area.value = existing ? `${existing} ${clean}` : clean;
-    this.promptSigned = true;
-
+    area.value = existing ? `${existing} ${text}` : text;
+    area.scrollTop = area.scrollHeight; // the new words are at the end
     area.classList.add("vh-buffer-flash");
     setTimeout(() => area.classList.remove("vh-buffer-flash"), 700);
   }

@@ -1,4 +1,4 @@
-/* ============================================================================
+  /* ============================================================================
    VisualHandGH design system
    1 Tokens   2 Base   3 Bootstrap theme   4 Controls   5 Shell   6 Shared pieces
    7 Dashboard   8 Live conversation   9 Tools   10 Settings and dialogs   11 Preferences
@@ -431,8 +431,8 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
 
 /* Captions */
 .vh-caption-panel { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.875rem 1rem; border: 1px solid var(--vh-line); border-radius: var(--r-card); background: var(--vh-sunken); }
-.vh-caption-panel > h3 { display: flex; align-items: center; gap: 0.5rem; }
-.vh-caption-panel > h3 > .bi { color: var(--vh-text-2); }
+.vh-caption-panel > h3, .vh-caption-head > h3:has(> .bi) { display: flex; align-items: center; gap: 0.5rem; }
+.vh-caption-panel > h3 > .bi, .vh-caption-head > h3 > .bi { color: var(--vh-text-2); }
 .vh-caption-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; min-height: calc(2.375rem + 1px); padding-top: 0.625rem; border-top: 1px solid var(--vh-line); }
 .vh-caption-foot > .vh-switch { column-gap: 0.5rem; }
 .vh-caption-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 1rem; }
@@ -637,18 +637,19 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
 
 .vh-demo-sim-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin-bottom: 0.625rem; padding: 0.25rem 0.75rem; border: 1px dashed var(--vh-warn); border-radius: var(--r-card); background: var(--vh-warn-soft); }
 
-.vh-live-layout, .vh-pane-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.vh-live-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 .vh-live-layout .vh-card { padding: 1rem; }
 
-/* Side-by-Side. The stage: camera and avatar with the same size, and under each video the words that belong to it.
-   Beside it the drawer: the message box and the ways to answer. The button in the page head opens and closes it. */
-.vh-one-on-one { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+/* Every live screen has a stage: camera and avatar with the same size, and under each video the words that belong to it.
+   Beside it the drawer, for example with the message box. The button in the page head opens and closes it. */
+.vh-stage-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 .vh-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem 0.75rem; align-content: start; container: stage / inline-size; }
+.vh-stage > .vh-video-unit { align-content: end; } /* the videos stay in line when the buttons of one need a second row */
 .vh-stage > .vh-caption-panel > .vh-caption-body { min-height: calc(5.5 * var(--cap-rem)); }
-.vh-one-on-one[data-mode="two-screens"] .vh-incoming { grid-column: 1 / -1; } /* what the signer says is on the partner's phone */
+.vh-stage-pane[data-mode="two-screens"] .vh-incoming { grid-column: 1 / -1; } /* what the signer says is on the partner's phone */
 .vh-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem; align-content: start; }
-.vh-side > .vh-card { gap: 0.625rem; }
-.vh-message-card { scroll-margin-top: 5rem; }
+.vh-side > .vh-card { gap: 0.625rem; scroll-margin-top: 5rem; }
+.vh-side > .vh-card > .vh-hint { margin-top: 0; }
 .vh-drawer-title { grid-column: 1 / -1; margin-bottom: -0.25rem; font-size: var(--fs-base); line-height: 1.75rem; } /* in line with the names of the videos */
 [data-vh-drawer="closed"] .vh-side { display: none; }
 /* With the drawer closed only a signed message that waits to be spoken is shown, in the place of the last caption */
@@ -667,20 +668,18 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
 /* On a computer everything needed while talking fits in the window: 72 % for the stage and 28 % for the drawer.
    The videos leave room for the newest captions. In a low window they become wide. */
 @container live (width >= 960px) {
-  .vh-live-layout:has(> .vh-one-on-one:not(.d-none)) {
-    grid-template: auto 1fr / minmax(0, 1fr) max(28%, 19rem);
-  }
-  [data-vh-drawer="closed"] .vh-live-layout:has(> .vh-one-on-one:not(.d-none)) { grid-template-columns: minmax(0, 1fr); }
+  .vh-live-layout { grid-template: auto 1fr / minmax(0, 1fr) max(28%, 19rem); }
+  [data-vh-drawer="closed"] .vh-live-layout { grid-template-columns: minmax(0, 1fr); }
   /* Never flatter than 16:9 (cqw: the width of the stage), so the hands stay visible in the user's own picture */
-  .vh-stage .vh-media-stage { width: 100%; max-height: max(14rem, (100cqw - 0.75rem) * 9 / 32, 100dvh - var(--other-height, 26.5rem)); }
+  .vh-stage .vh-media-stage { width: 100%; max-height: max(14rem, (100cqw - 0.75rem) * 9 / 32, 100dvh - var(--other-height, 26.5rem) - var(--more-height, 0rem)); }
   /* The user's own picture fills a wide frame, without bars at the sides. This hides a little at the top and bottom on
      the screen only: Sign-Speak gets the whole picture. */
-  #deafCamStage > .vh-video-feed { object-fit: cover; }
+  .vh-camera-unit .vh-video-feed { object-fit: cover; }
   .vh-demo-sim-bar:not(.d-none) ~ .vh-live-layout { --other-height: 30rem; }
-  .vh-one-on-one:not(.d-none) { display: contents; }
-  .vh-one-on-one > .vh-stage { grid-area: 1 / 1; }
-  .vh-one-on-one > .vh-side { grid-area: 1 / 2 / span 2; }
-  .vh-one-on-one ~ .vh-live-log { grid-column: 1; }
+  .vh-stage-pane:not(.d-none) { display: contents; }
+  .vh-stage-pane > .vh-stage { grid-area: 1 / 1; }
+  .vh-stage-pane > .vh-side { grid-area: 1 / 2 / span 2; }
+  .vh-live-log { grid-column: 1; }
   .vh-stage .vh-caption-history { max-height: calc(4.4 * var(--cap-rem)); } /* two lines, so the switches below stay in view */
 }
 /* Wide captions, as with the drawer closed: the switches move up beside the name, and the videos get their space */
@@ -688,7 +687,7 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
   .vh-stage > .vh-caption-panel { display: grid; grid-template: auto 1fr / auto minmax(0, 1fr); column-gap: 1rem; }
   .vh-stage > .vh-caption-panel > .vh-caption-foot { grid-area: 1 / 2; justify-content: flex-end; min-height: 1.75rem; padding: 0; border: 0; font-size: var(--fs-sm); }
   .vh-stage > .vh-caption-panel > .vh-caption-body { grid-area: 2 / 1 / auto / span 2; }
-  .vh-stage .vh-media-stage { max-height: max(14rem, (100cqw - 0.75rem) * 9 / 32, 100dvh - var(--other-height, 26.5rem) + 2.25rem); }
+  .vh-stage .vh-media-stage { max-height: max(14rem, (100cqw - 0.75rem) * 9 / 32, 100dvh - var(--other-height, 26.5rem) - var(--more-height, 0rem) + 2.25rem); }
   /* The waiting message takes the place of a two-line caption: the countdown and the buttons in one line, the text below */
   .vh-caption-body:has(> .vh-say.is-waiting) > .vh-interim-line:empty { display: none; }
   .vh-caption-body > .vh-say { scroll-margin-bottom: 0.25rem; }
@@ -719,8 +718,8 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
 @media (max-width: 575.98px) {
   .vh-stage, .vh-side { display: contents; }
   .vh-stage > .vh-incoming { order: 1; }
-  .vh-stage > #deafZoneCard { order: 2; }
-  .vh-side > :is(.vh-drawer-title, .vh-message-card) { order: 3; }
+  .vh-stage > .vh-camera-unit { order: 2; }
+  .vh-side > :is(.vh-drawer-title, .vh-card) { order: 3; }
   .vh-stage > .vh-outgoing { order: 4; }
   .vh-side > .vh-room-card, .vh-side > #hearingZoneCard { order: 5; }
   .vh-alert-actions { flex: 1 1 100%; justify-content: space-between; }
@@ -729,37 +728,47 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
   .vh-demo-sim-bar .bi { display: none; }
 }
 
-/* Video beside its text, so you can watch the signing and read without scrolling.
-   One width for both, so the user's camera and the avatar always have the same size. */
-.vh-pane-stack > .vh-card { container: duo / inline-size; }
-.vh-duo { display: grid; grid-template-columns: var(--video-width, clamp(19rem, 50dvh, 48%)) minmax(0, 1fr); gap: 1rem; }
-.vh-duo > .vh-media-stage, .vh-duo > .vh-video-unit { align-self: start; }
-/* Beside a video, captions take the video's height and scroll inside it, so the page never jumps */
-.vh-duo > .vh-caption-panel { height: 0; min-height: 100%; }
-.vh-duo > .vh-caption-panel > .vh-caption-body { overflow-y: auto; }
-.vh-duo-text { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
-.vh-duo-text { --text-height: 28dvh; }
-.vh-duo-text > .vh-caption-panel { flex: 1; min-height: 9rem; }
-/* Lecture: listening comes first. The camera has its place only while the user's hand is up. */
-#livePaneMeetingBridge[data-mode="lecture"] .vh-duo { --video-width: clamp(19rem, 60dvh, 56%); }
-#livePaneMeetingBridge[data-camera="off"] #mbCamStage { display: none; }
-#livePaneMeetingBridge[data-camera="off"] .vh-duo-camera { grid-template-columns: minmax(0, 1fr); }
+/* Meeting Bridge: until the first message is there, its place explains the button to sign. There is nothing to repeat yet. */
+.vh-large-caption:not([data-placeholder]) ~ #mbAslGateHelp,
+#mbOutgoingOutput[data-placeholder],
+#mbAslGatePanel:has(#mbOutgoingOutput[data-placeholder]) #mbReplayQuestionTtsBtn { display: none; }
+@media (max-width: 575.98px) { #livePaneMeetingBridge .vh-outgoing { order: 2; } } /* the button to sign stays under the camera */
+
+/* Lecture: listening comes first. The avatar keeps its place, and the camera has one only while the user's hand is up. */
+#livePaneMeetingBridge[data-camera="off"] .vh-camera-unit { display: none; }
+@container live (width >= 640px) {
+  #livePaneMeetingBridge[data-mode="lecture"] .vh-stage { > .vh-camera-unit { order: 1; } > .vh-incoming { order: 2; } > .vh-outgoing { order: 3; } }
+  /* Without the camera the captions are beside the avatar, take its height and scroll inside it */
+  #livePaneMeetingBridge[data-camera="off"] .vh-stage {
+    > .vh-incoming { grid-area: 1 / 2; height: 0; min-height: 100%; }
+    > .vh-incoming > .vh-caption-body { overflow-y: auto; }
+    .vh-incoming .vh-caption-history { max-height: none; }
+    > .vh-outgoing { grid-column: 1 / -1; }
+  }
+}
+
+/* Sign-to-AI: the question and the answer need more room than captions */
+#livePaneSignToAi {
+  --more-height: 6rem;
+  .vh-stage > .vh-caption-panel > .vh-caption-body { display: flex; flex-direction: column; gap: 0.375rem; }
+  .vh-interim-line { margin-bottom: 0; background: color-mix(in srgb, var(--vh-line) 45%, transparent); box-shadow: none; }
+  .vh-prompt-textarea { flex: 1; }
+}
+#livePaneSignToAi .vh-caption-panel .vh-video-controls .bi { display: none; } /* so the title and its buttons fit in one line */
+@media (max-height: 47rem) { #aiPromptLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* the field has a hint too */
+@container live (width < 640px) { #livePaneSignToAi .vh-stage > .vh-outgoing { order: 0; } }
+@media (max-width: 575.98px) { /* phones: the camera with the question, then the avatar with the answer */
+  #livePaneSignToAi .vh-stage { > .vh-camera-unit { order: -2; } > .vh-outgoing { order: -1; } > .vh-answer { order: 1; } }
+}
+
 .vh-large-caption > time, .vh-caption-history time { margin-inline-end: 0.25rem; color: var(--vh-text-2); font-size: max(12px, 0.8125 * var(--cap-rem)); font-weight: 400; }
-#livePaneMeetingBridge[data-mode="lecture"] #mbOutgoingCard { scroll-margin-top: 5rem; }
-.vh-lecture-cost { margin-top: 0.75rem; }
+#mbCameraUnit { scroll-margin-top: 5rem; }
 .vh-bookmark { background: var(--vh-accent-soft); color: var(--vh-accent-text); }
 .vh-bookmark > .bi { margin-inline-end: 0.25rem; }
 .vh-summary-text { white-space: pre-line; }
 .vh-phone-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; margin-bottom: 0.625rem; }
 .vh-phone-intro > p { flex: 1 1 16rem; margin: 0; }
-@container duo (width < 52rem) { .vh-duo-text { --text-height: 0px; } } /* narrow cards: the smallest text boxes */
-@container duo (width < 40rem) {
-  .vh-duo { grid-template-columns: minmax(0, 1fr); }
-  .vh-duo > .vh-caption-panel { height: auto; min-height: 10rem; }
-}
-
-.vh-asl-gate-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 1rem; padding: 0.75rem 1rem; border: 1px solid var(--vh-line); border-radius: var(--r-card); }
-.vh-asl-gate-panel p { flex: 1 1 14rem; }
+/* The meeting can hear what is signed */
 .vh-gate-live { border-color: var(--vh-bad); background: var(--vh-bad-soft); }
 
 /* The signer's message box */
@@ -789,12 +798,6 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
 .vh-deck-emergency, .vh-deck-emergency[aria-pressed="true"] { border-color: transparent; color: var(--vh-bad); }
 .vh-deck-emergency[aria-pressed="true"] { border-color: var(--vh-bad); }
 
-.vh-practice { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) auto; gap: 0.5rem 0.75rem; align-items: end; }
-@container duo (width < 60rem) {
-  .vh-practice { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vh-practice > .btn { grid-column: 1 / -1; }
-}
-
 /* A message for a hearing person, over the whole screen. Black on white in both themes. */
 .vh-big-card { width: 100vw; max-width: none; height: 100dvh; max-height: none; padding: clamp(1rem, 4vw, 3rem); border: 0; background: #fff; color: #000; }
 .vh-big-card[open] { display: flex; flex-direction: column; gap: 1rem; }
@@ -814,19 +817,23 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
 .vh-attention { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; padding: 1rem; background: #fff3c4; color: #000; font-size: clamp(2.5rem, 9vw, 7rem); font-weight: 700; line-height: 1.15; text-align: center; pointer-events: none; animation: vh-attention 1.3s ease-in-out 2; }
 @keyframes vh-attention { 0%, 100% { opacity: 0; } 35%, 65% { opacity: 1; } }
 
+/* On the live pages the newest caption is 14px in Small, 16px in Normal, 20px in Large and 26px in Extra large.
+   Earlier captions stay a little smaller than it. The tools have the sizes from "Caption size setting" at the top. */
+[data-vh-caption-size="large"] #view-live-session { --vh-caption-size: calc(20 / 18 * var(--cap-rem)); } /* --cap-rem is 18px here */
+[data-vh-caption-size="xlarge"] #view-live-session { --vh-caption-size: calc(26 / 20 * var(--cap-rem)); } /* and 20px here */
+:root:not([data-vh-caption-size="large"], [data-vh-caption-size="xlarge"]) #view-live-session {
+  --vh-caption-size: var(--cap-rem);
+  :is(.vh-caption-history li, .vh-other-language) { font-size: calc(0.9375 * var(--cap-rem)); }
+}
+
 .vh-live-log .vh-transcript { max-height: 22rem; padding-right: 0.5rem; overflow-y: auto; }
 
 .vh-help-list { display: grid; gap: 0.5rem; margin-top: 1rem; padding-left: 1.125rem; }
 
-.vh-prompt-textarea { height: max(5.75rem, var(--text-height, 0px) - 9.5rem); min-height: 5.5rem; font-size: var(--fs-h2); }
+.vh-prompt-textarea { min-height: 5.5rem; scroll-margin-block: 7rem 1rem; font-size: var(--fs-h2); }
 .vh-prompt-textarea.vh-buffer-flash { border-color: #22c55e; box-shadow: 0 0 0 4px rgb(34 197 94 / 0.3); }
-.vh-ai-send { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.vh-ai-send .form-select { flex: 1 1 11rem; width: auto; min-width: 0; max-width: 100%; }
-.vh-ai-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-
-/* The log takes the avatar's height and scrolls inside it */
-.vh-ai-chat-log { display: flex; flex-direction: column; gap: 0.75rem; height: 0; min-height: 100%; padding: 1rem; overflow-y: auto; border: 1px solid var(--vh-line); border-radius: var(--r-card); background: var(--vh-sunken); }
-@container duo (width < 40rem) { .vh-ai-chat-log { height: auto; min-height: 10rem; max-height: 28rem; } }
+/* The log scrolls inside its panel, so a long answer does not push the page down */
+.vh-ai-chat-log { display: flex; flex: 1 1 0px; flex-direction: column; gap: 0.75rem; height: 0; min-height: 10rem; overflow-y: auto; }
 .vh-chat-empty { color: var(--vh-text-2); }
 .vh-chat-bubble { max-width: 60ch; padding: 0.75rem 1rem; border-radius: var(--r-card); font-size: var(--fs-h2); }
 .vh-chat-user { align-self: flex-end; background: var(--vh-accent); color: #fff; }
@@ -852,8 +859,11 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
 .vh-room-code { font-size: 2rem; font-weight: 700; letter-spacing: 0.12em; }
 .vh-room-said { margin: 0; font-size: var(--fs-h2); font-weight: 600; overflow-wrap: anywhere; }
 /* First the partner has to scan the code */
-.vh-one-on-one[data-mode="two-screens"][data-room="invite"] .vh-room-card { order: -1; }
-@container live (width < 960px) { .vh-one-on-one[data-mode="two-screens"][data-room="invite"] > .vh-side { order: -1; } }
+.vh-stage-pane[data-mode="two-screens"][data-room="invite"] .vh-room-card { order: -1; }
+@container live (width < 960px) { .vh-stage-pane[data-mode="two-screens"][data-room="invite"] > .vh-side { order: -1; } }
+/* Practice begins with choosing the scenario */
+@container live (width < 960px) { #livePaneSignToAi[data-mode="practice"] > .vh-side { order: -1; } }
+@media (max-width: 575.98px) { #livePaneSignToAi[data-mode="practice"] > .vh-side > * { order: -3; } }
 
 .vh-room { display: flex; flex-direction: column; width: min(100%, 44rem); height: 100dvh; margin-inline: auto; background: var(--vh-surface); }
 .vh-room-head { padding: 0.625rem 1rem; border-bottom: 1px solid var(--vh-line); }

@@ -45,7 +45,7 @@ export const DEFAULT_PREFS = Object.freeze({
   phoneIntro: "Hello, I am Deaf and using VisualHandGH live sign interpreter. Please speak clearly and pause briefly after each sentence.",
   demoMode: false,
   sidebarCollapsed: false,
-  toolsDrawerOpen: true, // Quick Tools and Replies, in Side-by-Side
+  toolsDrawerOpen: true, // Quick Tools and Replies, in the three main types of conversation
   holdMessages: false, // keep updates open until closed
 });
 

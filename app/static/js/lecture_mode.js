@@ -19,7 +19,7 @@ export const LECTURE = {
   signing: {
     off: {
       badge: "Your camera is off",
-      help: "<strong>Your camera is off.</strong> Raise your hand to sign a question, or type it below.",
+      help: "<strong>Your camera is off.</strong> Raise your hand to sign a question, or type it in Quick Tools.",
       button: "Raise hand and sign",
     },
     on: {
@@ -57,7 +57,6 @@ export class LectureMode {
   constructor({ log, signToAi, sign, lastQuestion }) {
     this.log = log;
     this.signToAi = signToAi;
-    byId("lectureHandBtn").addEventListener("click", () => byId("mbToggleAslLiveBtn").click()); // the same, beside the avatar
     byId("lectureBookmarkBtn").addEventListener("click", () => this._bookmark());
     byId("lectureSummaryBtn").addEventListener("click", () => this._summarize());
     byId("lectureSignSummaryBtn").addEventListener("click", () => sign(byId("lectureSummaryText").textContent.replaceAll("\n- ", "\n")));

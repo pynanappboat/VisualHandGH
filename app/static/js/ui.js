@@ -980,11 +980,16 @@ class VisualHandApp {
 
   _toggleDrawer() {
     this.drawerOpen = !this.drawerOpen;
-    if (this.shownLiveMode === "side-by-side") updatePrefs({ toolsDrawerOpen: this.drawerOpen });
+    if (this._remembersDrawer()) updatePrefs({ toolsDrawerOpen: this.drawerOpen });
     this._syncDrawer();
     // On a small screen the drawer opens below the videos
-    const card = byId("liveMessageCard");
+    const card = byId(SCREENS[this.screen].drawer).querySelector(".vh-card:not(.d-none)");
     if (this.drawerOpen && card.getBoundingClientRect().top > window.innerHeight - 100) card.scrollIntoView({ block: "start" });
+  }
+
+  // The modes under More start with the drawer open: their phrases, the partner's code or the settings are in it
+  _remembersDrawer() {
+    return !LIVE_MODES[this.shownLiveMode].name;
   }
 
   /** Quick Tools and Replies, beside the videos. Closed, the videos and the captions have the full width. */
@@ -993,12 +998,16 @@ class VisualHandApp {
     document.documentElement.dataset.vhDrawer = open ? "open" : "closed";
     const btn = byId("liveDrawerBtn");
     btn.setAttribute("aria-expanded", String(open));
-    btn.title = `${open ? "Hide" : "Show"} Quick Tools and Replies`;
+    const { drawer, message } = SCREENS[this.screen];
+    btn.setAttribute("aria-controls", drawer);
+    btn.title = `${open ? "Hide" : "Show"} ${byId(drawer).querySelector(".vh-drawer-title").textContent}`;
 
     // A signed message that waits to be spoken must be seen with a closed drawer too, so its box moves under the camera
-    const form = byId("liveSayForm");
-    if (open && form.parentElement.id !== "liveMessageCard") byId("liveMessageCard").prepend(form);
-    else if (!open && form.parentElement.id === "liveMessageCard") byId("hearingSlrInterim").after(form);
+    if (!message) return;
+    const form = byId(message.form);
+    const inDrawer = form.parentElement.id === message.card;
+    if (open && !inDrawer) byId(message.card).prepend(form);
+    else if (!open && inDrawer) byId(message.stageLine).after(form);
   }
 
   _stopAvatar() {
@@ -1073,8 +1082,7 @@ class VisualHandApp {
     for (const [name, { pane }] of Object.entries(SCREENS)) toggleHidden(pane, name !== screen);
     this._showModeParts(mode);
     this._renderSayPhrases();
-    // Services desk is for tapping phrases, and Two screens shows the partner's code there, so both start with it open
-    if (prev !== mode) this.drawerOpen = mode === "side-by-side" ? getPrefs().toolsDrawerOpen : true;
+    if (prev !== mode) this.drawerOpen = this._remembersDrawer() ? getPrefs().toolsDrawerOpen : true;
     this._syncDrawer();
 
     if (prevScreen === "meeting-bridge" && prev !== mode) this.meetingBridge.onModeDeactivated();

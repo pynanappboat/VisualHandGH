@@ -106,7 +106,7 @@
 {% endmacro %}
 
 {# The signer's message box (signer_voice.js): signed English can be checked here before it is spoken, and typing or tapping a phrase works instead of signing. With {% call %}, extra controls appear above the phrases. #}
-{% macro signer_message(prefix, interim_id="") %}
+{% macro signer_message(prefix) %}
 <form id="{{ prefix }}SayForm" class="vh-say">
   <div class="vh-caption-head">
     <div class="vh-say-title">
@@ -120,7 +120,6 @@
       {{ speak_check_select(prefix ~ "SpeakCheck") }}
     </div>
   </div>
-  {% if interim_id %}<div id="{{ interim_id }}" class="vh-interim-line" aria-live="off"></div>{% endif %}
   <div class="vh-reply-row">
     <textarea id="{{ prefix }}SayInput" class="form-control" rows="1" maxlength="4000" placeholder="Sign, type or tap a phrase" autocomplete="off"></textarea>
     <div class="vh-say-btns">

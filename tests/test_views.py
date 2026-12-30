@@ -212,9 +212,13 @@ def test_parts_of_the_extra_modes_wait_until_they_are_chosen(client):
     used = {mode for tag in parts for mode in re.search(r'data-only-mode="([^"]+)"', tag).group(1).split()}
     assert set(MORE_MODES) <= used
     first_screens = {"side-by-side", "meeting-bridge", "sign-to-ai"}
+    # The meeting's sound is in the status line of all screens, so it also waits: the page starts with Side-by-Side
+    [meeting_sound] = [tag for tag in parts if 'aria-label="The sound you follow"' in tag]
+    assert "d-none" in meeting_sound
     for tag in parts:
         modes = set(re.search(r'data-only-mode="([^"]+)"', tag).group(1).split())
-        assert ("d-none" in tag) != bool(modes & first_screens), tag
+        if tag != meeting_sound:
+            assert ("d-none" in tag) != bool(modes & first_screens), tag
 
 
 def test_each_live_screen_still_has_one_camera_and_one_avatar(client):
@@ -239,7 +243,8 @@ def test_quick_tools_and_replies_are_in_a_drawer_with_one_button(client):
     assert 'aria-controls="liveToolsDrawer"' in button
     assert 'aria-expanded="true"' in button  # it starts open
     # Two screens shows the partner's code in the drawer, so it cannot be closed there
-    assert 'data-only-mode="side-by-side services"' in button
+    modes = re.search(r'data-only-mode="([^"]+)"', button).group(1).split()
+    assert sorted(modes) == sorted({"side-by-side", "meeting-bridge", "sign-to-ai", *MORE_MODES} - {"two-screens"})
     drawer = html[html.index('id="liveToolsDrawer"') : html.index("</aside>", html.index('id="liveToolsDrawer"'))]
     for part in ("liveSayForm", "roomCard", "hearingReplyForm", "liveQuickPhrasesBar"):
         assert f'id="{part}"' in drawer
@@ -248,11 +253,42 @@ def test_quick_tools_and_replies_are_in_a_drawer_with_one_button(client):
         assert f'id="{part}"' not in drawer
 
 
+def test_meeting_bridge_and_sign_to_ai_have_the_same_drawer(client):
+    html = client.get("/live").get_data(as_text=True)
+    screens = {
+        "mbToolsDrawer": (("mbSayForm", "mbPopoutPipBtn", "mbSetupTip"), ("mbCamStage", "mbAvatarStage", "mbOutgoingOutput", "mbCaptionsOutput")),
+        "aiToolsDrawer": (("aiProviderSelect", "practiceStartBtn"), ("aiCamStage", "aiAvatarStage", "aiPromptBuffer", "aiChatLog", "aiSendBuiltInBtn")),
+    }
+    for drawer_id, (tools, on_stage) in screens.items():
+        start = html.index(f'id="{drawer_id}"')
+        drawer = html[start : html.index("</aside>", start)]
+        assert all(f'id="{part}"' in drawer for part in tools)
+        assert not any(f'id="{part}"' in drawer for part in on_stage)
+    # The user must always see whether the meeting can hear their signing, and be able to stop it
+    start = html.index('id="mbToolsDrawer"')
+    drawer = html[start : html.index("</aside>", start)]
+    for part in ("mbAslGateBadge", "mbToggleAslLiveBtn", "mbCaptureAudioBtn", "mbStopAudioBtn"):
+        assert html.count(f'id="{part}"') == 1 and f'id="{part}"' not in drawer
+
+
+def test_ready_questions_for_the_ai_are_added_and_never_sent_by_themselves(client):
+    html = client.get("/live").get_data(as_text=True)
+    start = html.index('id="aiToolsDrawer"')
+    questions = re.findall(r'<button type="button"[^>]*data-ai-question="([^"]+)">([^<]+)</button>', html[start : html.index("</aside>", start)])
+    assert len(questions) == 6 and all(value == shown for value, shown in questions)
+    code = Path(client.application.static_folder, "js", "sign_to_ai.js").read_text(encoding="utf-8")
+    handler = code[code.index('getElementById("aiReadyQuestions")') : code.index("this.els.providerSelect?.addEventListener")]
+    assert "_addToPrompt(question)" in handler and "send" not in handler.lower()
+
+
 def test_a_waiting_message_can_be_seen_with_the_drawer_closed(client):
     """A signer cannot hear a wrong sentence, so the check before speaking must never be hidden."""
     static = Path(client.application.static_folder)
     code = (static / "js" / "ui.js").read_text(encoding="utf-8")
-    assert 'byId("hearingSlrInterim").after(form)' in code  # the box moves out of the closed drawer
+    assert "byId(message.stageLine).after(form)" in code  # the box moves out of the closed drawer
+    modes = (static / "js" / "live_modes.js").read_text(encoding="utf-8")
+    for form, line in (("liveSayForm", "hearingSlrInterim"), ("mbSayForm", "mbOutgoingInterim")):
+        assert f'form: "{form}"' in modes and f'stageLine: "{line}"' in modes
     css = (static / "css" / "app.css").read_text(encoding="utf-8")
     assert ".vh-caption-body > .vh-say:not(.is-waiting)" in css  # there it is hidden only while nothing waits
 
