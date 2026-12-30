@@ -217,7 +217,8 @@ export class SignToAiController {
     }
   }
 
-  handleSlrDone(text) {
+  /** @param unsure the sentence may not have been signed at all (sign_check.js) */
+  handleSlrDone(text, { unsure = false } = {}) {
     // STRICT BUFFER CONTRACT: Append to editable textarea, NEVER auto-send, NEVER play TTS!
     if (this._ignoresSigning()) return;
     const clean = String(text || "").trim();
@@ -227,7 +228,7 @@ export class SignToAiController {
     }
 
     if (this.els.interimText) {
-      this.els.interimText.textContent = `Sentence added. Sign more, or send your ${this.role ? "reply" : "question"}.`;
+      this.els.interimText.textContent = unsure ? "Did you sign the last sentence? Please check it." : `Sentence added. Sign more, or send your ${this.role ? "reply" : "question"}.`;
     }
 
     this._addToPrompt(clean);

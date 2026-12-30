@@ -28,6 +28,7 @@ const CAMERA_LIVE = { ...CAMERA, frameRate: { ideal: 15, max: 30 } };
 const MICROPHONE = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 const TTS_ECHO_COOLDOWN_MS = 400;
 const HANG_UP_MS = 5000; // longest wait for Sign-Speak to confirm the end of a conversation
+export const AVATAR_REST_MS = 5000; // after slg.cancel the avatar may finish movement that was ready, "up to a few seconds"
 export const LAST_SENTENCE_MS = 10_000; // a sentence can arrive this long after the user stops or pauses signing
 
 export class EchoSafeSpeaker {
@@ -230,6 +231,8 @@ export class SignSpeakRealtimeClient {
     this.avatarIsSeeThrough = false; // then its background can change during the conversation
     this.compositor = null;
     this.avatarBusy = false; // getting ready or signing
+    this.avatarBusyAt = -Infinity; // when that last changed
+    this.wantedRenders = new Set(); // the slg.render requests that no slg.cancel has dropped
     this.lastAvatarText = ""; // for "Sign again"
     this.avatarVideo = null; // { text, el } of the last avatar video made outside a conversation
     this.avatarJobs = new Set();
@@ -295,12 +298,13 @@ export class SignSpeakRealtimeClient {
     this.idleCountdownInterval = null;
   }
 
+  _newEventId() {
+    return typeof crypto?.randomUUID === "function" ? crypto.randomUUID() : `evt_${Date.now()}_${Math.random()}`;
+  }
+
   sendEvent(eventObj) {
     if (!this.dc || this.dc.readyState !== "open") return false;
-    const payload = {
-      event_id: typeof crypto?.randomUUID === "function" ? crypto.randomUUID() : `evt_${Date.now()}_${Math.random()}`,
-      ...eventObj,
-    };
+    const payload = { event_id: this._newEventId(), ...eventObj };
     this.dc.send(JSON.stringify(payload));
     return true;
   }
@@ -716,7 +720,9 @@ export class SignSpeakRealtimeClient {
     // 1. Live WebRTC slg.render event over sign-speak-events data channel
     if (this.state === "connected" && this.dc?.readyState === "open") {
       showBusy(true);
-      this.sendEvent({ type: "slg.render", text: clean.slice(0, 10000) });
+      const id = this._newEventId();
+      this.wantedRenders.add(id);
+      this.sendEvent({ event_id: id, type: "slg.render", text: clean.slice(0, 10000) });
       return;
     }
 
@@ -726,7 +732,10 @@ export class SignSpeakRealtimeClient {
         this.demoMode.avatarRenderer.attachToVideo(fallbackVideoEl);
       }
       this.demoMode.avatarRenderer.signText(clean, {
-        onStart: () => showBusy(true),
+        onStart: () => {
+          showBusy(true);
+          this.callbacks.onAvatarStart?.();
+        },
         onDone: () => showBusy(false),
       });
       return;
@@ -779,13 +788,20 @@ export class SignSpeakRealtimeClient {
     this.touchActivity();
     if (this.demoMode?.isEnabled()) this.demoMode.avatarRenderer.stopSigning();
     if (this.state === "connected") this.sendEvent({ type: "slg.cancel" });
+    this.wantedRenders.clear();
     for (const job of this.avatarJobs) job.cancelRequested = true;
     if (this.avatarVideo && !this.avatarVideo.el.srcObject) this.avatarVideo.el.pause();
     this._onAvatarBusy(false);
   }
 
+  /** Whether movement can still be seen. Between two sentences avatarBusy is false for a moment. */
+  get avatarMayMove() {
+    return this.isActive() && (this.avatarBusy || performance.now() - this.avatarBusyAt < AVATAR_REST_MS);
+  }
+
   _onAvatarBusy(busy, evt) {
     this.avatarBusy = busy;
+    this.avatarBusyAt = performance.now();
     this.callbacks.onSlgProgress?.(busy, evt);
   }
 
@@ -843,7 +859,7 @@ export class SignSpeakRealtimeClient {
         break;
       case "sign_activity_detection.activity":
       case "hotsign.activity":
-        this.touchActivity();
+        // Signs do not restart the idle timer here: Sign-Speak can be wrong. sign_check.js decides, and then the page does it.
         this.callbacks.onSignActivity?.(evt.state);
         break;
       case "slr.started":
@@ -853,11 +869,9 @@ export class SignSpeakRealtimeClient {
         this.callbacks.onSignActivity?.("idle");
         break;
       case "slr.transcript.delta":
-        this.touchActivity();
         this.callbacks.onSlrDelta?.(evt.text || "", evt);
         break;
       case "slr.transcript.done":
-        this.touchActivity();
         this.callbacks.onSlrDone?.(evt.text || "", evt);
         break;
       case "asr.transcript.delta":
@@ -870,6 +884,8 @@ export class SignSpeakRealtimeClient {
         break;
       case "slg.render.started":
         this._onAvatarBusy(true, evt);
+        // Just after a stop, this can still be a sentence that was stopped
+        if (this.wantedRenders.has(evt.client_event_id)) this.callbacks.onAvatarStart?.();
         break;
       case "slg.render.done":
       case "slg.canceled":
@@ -959,6 +975,7 @@ export class SignSpeakRealtimeClient {
     this.remoteAvatarStream = null;
     this.compositor?.stop();
     this.compositor = null;
+    this.wantedRenders.clear();
     this._onAvatarBusy(false);
 
     this._setState("disconnected", "Disconnected");

@@ -101,6 +101,18 @@ def test_every_live_screen_can_stop_and_repeat_the_avatar(client):
     assert html.count('data-avatar-action="again"') == 3
 
 
+def test_turning_the_avatar_off_stops_it(client):
+    """The switches once only kept new sentences from being sent, and the avatar went on with the ones that waited."""
+    html = client.get("/live").get_data(as_text=True)
+    assert len(re.findall(r'class="vh-stage-cover d-none" data-avatar-cover role="status"', html)) == 3
+    js = Path(client.application.static_folder, "js")
+    code = (js / "ui.js").read_text(encoding="utf-8")
+    assert '(key === "autoSign" || key === "autoSignAi") && !e.target.checked) this._avatarSwitchedOff(key)' in code
+    switched_off = code[code.index("  _avatarSwitchedOff(key) {") : code.index("  _coverAvatar(on) {")]
+    assert "this.rtcClient.cancelAvatar()" in switched_off
+    assert 'type: "slg.cancel"' in (js / "webrtc.js").read_text(encoding="utf-8")
+
+
 def test_one_conversation_list_is_shared_by_the_live_screens(client):
     html = client.get("/live").get_data(as_text=True)
     for part in ("liveLogList", "liveLogEmpty", "liveLogCopyBtn", "liveLogDownloadBtn"):

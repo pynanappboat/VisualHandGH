@@ -89,6 +89,7 @@ export class MeetingBridgeController {
     this.onRecordEntry = onRecordEntry;
 
     this.aslLiveToMeeting = false; // Safe default: ASL Muted
+    this.sentenceUnread = false; // signed text was seen, but its final text has not come
     this.lastSentenceTimer = null; // runs while a sentence signed just before stopping may still arrive
     this.lastQuestionText = "";
     this.lastQuestionLocal = ""; // the same question in the language of the meeting
@@ -516,7 +517,7 @@ export class MeetingBridgeController {
     this._endLastSentence();
     if (justStopped) {
       this.lastSentenceTimer = setTimeout(() => {
-        const unread = Boolean(this.els.outgoingInterim?.textContent);
+        const unread = this.sentenceUnread;
         this._endLastSentence();
         this._turnCameraOff();
         if (unread) emitVisualToast("Your last sentence could not be read. Please sign it again.", "warning");
@@ -531,6 +532,7 @@ export class MeetingBridgeController {
   _endLastSentence() {
     clearTimeout(this.lastSentenceTimer);
     this.lastSentenceTimer = null;
+    this.sentenceUnread = false;
     if (this.els.outgoingInterim) this.els.outgoingInterim.textContent = "";
   }
 
@@ -595,20 +597,27 @@ export class MeetingBridgeController {
 
   handleOutgoingSlrDelta(text) {
     if (!this._mayUseSigning()) return;
+    if (text) this.sentenceUnread = true;
     if (this.els.outgoingInterim) {
       this.els.outgoingInterim.textContent = text ? `Signing now: ${text}` : "";
     }
   }
 
-  handleOutgoingSlrDone(text) {
+  /** @param unsure the sentence may not have been signed at all (sign_check.js) */
+  handleOutgoingSlrDone(text, { unsure = false } = {}) {
     if (!this._mayUseSigning()) return;
     const clean = String(text || "").trim();
     if (!clean) {
-      if (this.aslLiveToMeeting) this.handleOutgoingSlrDelta(""); // after stopping, setAslLive says it could not be read
+      // After stopping, setAslLive says it could not be read
+      if (this.aslLiveToMeeting) {
+        this.sentenceUnread = false;
+        this.handleOutgoingSlrDelta("");
+      }
       return;
     }
+    this.sentenceUnread = false;
     if (this.els.outgoingInterim) this.els.outgoingInterim.textContent = "";
-    this.voice.offer(clean);
+    this.voice.offer(clean, { unsure });
     this._turnCameraOff(); // if this was the sentence it was still waiting for
   }
 

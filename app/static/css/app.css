@@ -400,16 +400,17 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
 .vh-stage-label, .vh-stage-pill { position: absolute; top: 0.5rem; z-index: 3; padding: 0.1875rem 0.5625rem; border-radius: var(--r-pill); background: rgb(8 13 20 / 0.85); color: #f1f5f9; font-size: var(--fs-sm); font-weight: 600; }
 .vh-stage-label { left: 0.5rem; }
 .vh-stage-pill { right: 0.5rem; display: inline-flex; align-items: center; gap: 0.375rem; }
-.vh-stage-empty { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; padding: 2.5rem 1rem 1rem; background: var(--vh-stage); color: #cbd5e1; text-align: center; }
-.vh-stage-empty .bi { font-size: 1.75rem; }
+.vh-stage-empty, .vh-stage-cover { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; padding: 2.5rem 1rem 1rem; background: var(--vh-stage); color: #cbd5e1; text-align: center; }
+:is(.vh-stage-empty, .vh-stage-cover) .bi { font-size: 1.75rem; }
+.vh-stage-cover { z-index: 4; } /* the avatar was switched off: it hides the last movement, and the pill */
 
 /* Avatar framing (avatar_framing.js trims spare backdrop per avatar); the body always meets the bottom edge */
 .vh-avatar-stage { container-type: inline-size; }
 .vh-avatar-stage .vh-video-feed { position: relative; object-position: center bottom; }
 .vh-avatar-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* The background chosen in Settings, also while the avatar is not signing yet */
-.vh-avatar-stage, .vh-avatar-stage > .vh-stage-empty { background: var(--vh-avatar-bg, var(--vh-stage)); }
-.vh-avatar-stage > .vh-stage-empty { color: var(--vh-avatar-ink, #cbd5e1); }
+.vh-avatar-stage, .vh-avatar-stage > :is(.vh-stage-empty, .vh-stage-cover) { background: var(--vh-avatar-bg, var(--vh-stage)); }
+.vh-avatar-stage > :is(.vh-stage-empty, .vh-stage-cover) { color: var(--vh-avatar-ink, #cbd5e1); }
 
 /* A video with its name and its small buttons in one line above it, so nothing covers the signing or sits between it and its captions */
 .vh-video-unit { display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
@@ -442,11 +443,10 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
 .vh-large-caption { font-size: var(--vh-caption-size); }
 .vh-xl-caption { font-size: var(--vh-xl-caption-size); }
 [data-placeholder] { color: var(--vh-text-2); font-size: calc(0.9375 * var(--cap-rem)); font-weight: 400; }
-/* What is being said or signed at this moment. The line always keeps its place, so the page does not move when someone starts. */
+/* What is being said or signed at this moment, both green. The line always keeps its place, so the page does not move when someone starts. */
 .vh-interim-line { min-height: calc(1.4 * var(--cap-rem)); color: var(--vh-accent-text); font-size: calc(0.9375 * var(--cap-rem)); }
-.vh-caption-body > .vh-interim-line { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; min-height: calc(1.4 * var(--cap-rem) + 0.5rem); margin-bottom: 0.5rem; padding: 0.25rem 0.625rem; border-radius: 6px; background: var(--vh-accent-soft); box-shadow: inset 3px 0 0 currentcolor; line-height: 1.4; overflow-wrap: anywhere; }
+.vh-caption-body > .vh-interim-line { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; min-height: calc(1.4 * var(--cap-rem) + 0.5rem); margin-bottom: 0.5rem; padding: 0.25rem 0.625rem; border-radius: 6px; background: var(--vh-ok-soft); color: var(--vh-ok); box-shadow: inset 3px 0 0 currentcolor; line-height: 1.4; overflow-wrap: anywhere; }
 .vh-caption-body > .vh-interim-line::before { content: "\f57c"; content: "\f57c" / ""; font-family: "bootstrap-icons"; }
-.vh-outgoing > .vh-caption-body > .vh-interim-line { background: var(--vh-ok-soft); color: var(--vh-ok); }
 .vh-caption-body > .vh-interim-line:empty { background: color-mix(in srgb, var(--vh-line) 45%, transparent); box-shadow: none; color: var(--vh-line-strong); }
 #mbSaidInterim:empty { display: none; }
 /* The same message in the other language, with its name */
@@ -770,6 +770,12 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
 .vh-phone-intro > p { flex: 1 1 16rem; margin: 0; }
 /* The meeting can hear what is signed */
 .vh-gate-live { border-color: var(--vh-bad); background: var(--vh-bad-soft); }
+
+/* Test view of sign_check.js, only with ?signtest in the address. Over the menu, so it covers nothing of the conversation. */
+.vh-sign-test { position: fixed; left: 0.375rem; bottom: 0.375rem; z-index: 1040; width: 13.75rem; padding: 0.5rem 0.625rem; border: 2px dashed var(--vh-warn); border-radius: var(--r-card); background: var(--vh-surface); color: var(--vh-text); font-size: var(--fs-sm); }
+.vh-sign-test > summary { font-weight: 600; cursor: pointer; }
+.vh-sign-test > p { margin: 0.375rem 0; }
+.vh-sign-test > ol { display: grid; gap: 0.375rem; max-height: 14rem; margin: 0 0 0.5rem; padding: 0; overflow-y: auto; list-style: none; overflow-wrap: anywhere; }
 
 /* The signer's message box */
 .vh-say { display: grid; gap: 0.5rem; min-width: 0; scroll-margin-block: 5rem 1rem; container: say / inline-size; }

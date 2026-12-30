@@ -3,6 +3,7 @@
  *
  * A signer cannot hear that a wrong sentence was spoken. So the English text can wait here first: it is spoken
  * after 3 seconds, or only when the signer agrees, or at once (the "Before speaking" choice).
+ * If Sign-Speak may have been wrong (sign_check.js), the box always asks, whatever that choice is.
  * The same box is for typing instead of signing, and a quick phrase is spoken with one tap.
  */
 
@@ -29,6 +30,8 @@ export class SignerVoice {
     this.noteSpoken = el("NoteSpoken");
     this.choice = el("Choice");
 
+    this.unsureText = ""; // the message that waits, if the user may not have signed it at all
+    this.unsureNext = ""; // and one that comes while something else is in the box
     this.waiting = false; // a signed message is in the box and has not been spoken yet
     this.timer = null;
 
@@ -44,6 +47,7 @@ export class SignerVoice {
     this.dropBtn.addEventListener("click", () => {
       this.clear();
       this.box.focus();
+      this._askNext();
     });
     this.box.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
@@ -62,8 +66,16 @@ export class SignerVoice {
     window.addEventListener("vh:prefs-changed", () => this._syncVoice());
   }
 
-  /** What the user signed, in English. */
-  offer(text) {
+  /** What the user signed, in English. @param unsure ask "Did you sign this?" */
+  offer(text, { unsure = false } = {}) {
+    // The user went on signing without an answer to the question, so it goes away
+    if (this.unsureText && this.box.value === this.unsureText) this.clear();
+    if (unsure) {
+      this.unsureNext = text;
+      if (!this.box.value.trim()) this._askNext();
+      return;
+    }
+    this.unsureText = "";
     const { speakCheck } = getPrefs();
     if (speakCheck === "now" || !this.isVoiceOn()) {
       this.onSay(text, { signed: true });
@@ -80,17 +92,31 @@ export class SignerVoice {
     this.form.scrollIntoView({ block: "nearest" });
   }
 
+  _askNext() {
+    if (!this.unsureNext) return;
+    this.unsureText = this.unsureNext;
+    this.unsureNext = "";
+    this.box.value = this.unsureText;
+    this.waiting = true;
+    this.hold();
+    this._fit();
+    this.form.scrollIntoView({ block: "nearest" });
+  }
+
   /** Keep a signed message until the user decides. */
   hold() {
     if (!this.waiting) return;
     this._stopTimer();
-    this._showNote("Not spoken yet");
+    if (this.unsureText) this._showNote("Did you sign this?", "Did you sign this? Choose Speak now or Don’t speak.");
+    else this._showNote("Not spoken yet");
   }
 
   /** Empty the box after a signed message. What the user typed is only removed by themselves. */
   clear({ keepTyped = false } = {}) {
+    if (keepTyped) this.unsureNext = ""; // from the conversation before
     if (keepTyped && !this.waiting) return;
     this._stopTimer();
+    this.unsureText = "";
     this.waiting = false;
     this.box.value = "";
     this._showNote("");
@@ -123,6 +149,7 @@ export class SignerVoice {
     }
     this.clear();
     this.onSay(text, { signed });
+    this._askNext();
   }
 
   // For screen readers and braille displays the note is announced once, not at every number

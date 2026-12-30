@@ -44,11 +44,12 @@ import {
 } from "./presets.js";
 import { RoleplayMode } from "./roleplay_mode.js";
 import { bindSearch } from "./search.js";
+import { SignCheck } from "./sign_check.js";
 import { SignToAiController } from "./sign_to_ai.js";
 import { SignerVoice } from "./signer_voice.js";
 import { ToolsController } from "./tools.js";
 import { KhayaVad } from "./vad_khaya.js";
-import { EchoSafeSpeaker, SignSpeakRealtimeClient } from "./webrtc.js";
+import { AVATAR_REST_MS, EchoSafeSpeaker, LAST_SENTENCE_MS, SignSpeakRealtimeClient } from "./webrtc.js";
 
 const VIEWS = {
   dashboard: { path: "/", title: "Dashboard" },
@@ -121,7 +122,7 @@ class VisualHandApp {
     this.conversationRunning = false;
     this.lastOneOnOneSlrText = "";
     this.manualSigningActive = false;
-    this.signsSeen = false; // by Sign-Speak
+    this.signsSeen = false; // by Sign-Speak, and something moved in the picture
 
     this.demoMode = new DemoModeController();
     this.feedback = new Feedback({
@@ -145,19 +146,34 @@ class VisualHandApp {
           variant: "warning",
         }),
     });
+    this.signCheck = new SignCheck({
+      lateMs: LAST_SENTENCE_MS,
+      onSeen: (seen) => this._onSignActivity(seen ? "signing" : "idle"),
+      onText: (text) => this._onSlrDelta(text),
+      onMessage: (text, { unsure }) => {
+        if (text && !unsure) this.rtcClient.touchActivity();
+        this._onSlrDone(text, { unsure });
+      },
+      onLongSign: () => this.rtcClient.touchActivity(),
+    });
+    // With ?signtest in the address, the page lists what the check decided and why
+    if (new URLSearchParams(window.location.search).has("signtest")) {
+      import("./sign_test.js").then(({ showSignTest }) => showSignTest(this.signCheck));
+    }
     this.rtcClient = new SignSpeakRealtimeClient({
       demoMode: this.demoMode,
       callbacks: {
         onStateChange: (state, detail) => this._onRtcStateChange(state, detail),
         onLocalStream: (stream) => this._attachLocalCameraEverywhere(stream),
         onAvatarTrack: (stream) => this._attachAvatarEverywhere(stream),
-        onSignActivity: (state) => this._onSignActivity(state),
+        onSignActivity: (state) => this.signCheck.activity(state),
         onVideoGateChange: () => this._showSigning(),
-        onSlrDelta: (text) => this._onSlrDelta(text),
-        onSlrDone: (text) => this._onSlrDone(text),
+        onSlrDelta: (text, event) => this.signCheck.delta(text, event),
+        onSlrDone: (text, event) => this.signCheck.done(text, event),
         onAsrDelta: (text) => this._onAsrDelta(text),
         onAsrDone: (text) => this._onAsrDone(text),
         onSlgProgress: (active) => this._onSlgProgress(active),
+        onAvatarStart: () => this._coverAvatar(false),
         onUsageUpdate: (sec) => this._onUsageUpdate(sec),
         onIdleWarning: (show, seconds) => this._onIdleWarning(show, seconds),
         onDisconnected: () => this._finalizeLiveSessionRecord(),
@@ -1015,6 +1031,29 @@ class VisualHandApp {
     emitVisualToast("The avatar stops. It may finish a movement it had already started, which can take a few seconds.", "info");
   }
 
+  /** "Avatar signs speech" or "Sign answers in ASL" was turned off. New sentences are not sent then, so stop the ones that were. */
+  _avatarSwitchedOff(key) {
+    if ((key === "autoSignAi") !== (this.screen === "sign-to-ai")) return; // the switch of another screen
+    const mayMove = this.rtcClient.avatarMayMove;
+    this.rtcClient.cancelAvatar();
+    if (mayMove) this._coverAvatar(true);
+  }
+
+  /** Sign-Speak cannot stop at once, so the picture does: paused (also when it is popped out) and covered for a few seconds. */
+  _coverAvatar(on) {
+    clearTimeout(this.avatarCoverTimer);
+    if (on) this.avatarCoverTimer = setTimeout(() => this._coverAvatar(false), AVATAR_REST_MS);
+    if (on === Boolean(this.avatarCovered)) return;
+    this.avatarCovered = on;
+    document.querySelectorAll("[data-avatar-cover]").forEach((cover) => cover.classList.toggle("d-none", !on));
+    for (const { avatarVideo } of Object.values(SCREENS)) {
+      const video = byId(avatarVideo);
+      if (!video?.srcObject) continue; // a finished video file stays stopped
+      if (on) video.pause();
+      else video.play().catch(() => {});
+    }
+  }
+
   _signAgain() {
     if (this.rtcClient.avatarBusy) {
       emitVisualToast("The avatar is still signing. Wait until it has finished, or choose Stop first.", "info");
@@ -1224,6 +1263,8 @@ class VisualHandApp {
       this._attachLocalCameraEverywhere(null);
       if (!this.demoMode.isEnabled()) this._attachAvatarEverywhere(null);
       this._setManualSigning(false);
+      this.signCheck.reset();
+      this._coverAvatar(false);
       this._onSignActivity("idle");
       this._finalizeLiveSessionRecord();
       this.talk.stop();
@@ -1263,6 +1304,7 @@ class VisualHandApp {
     }
     this.meetingBridge.attachLocalCamera(stream);
     this.signToAi.attachLocalCamera(stream);
+    this.signCheck.watch(this.demoMode.isEnabled() ? null : stream);
     this._showSigning();
   }
 
@@ -1281,6 +1323,7 @@ class VisualHandApp {
     if (on === this.manualSigningActive) return;
     this.manualSigningActive = on;
     setText("liveManualSignLabel", on ? "Finish signing" : "Sign now");
+    this.signCheck.setManual(on);
     if (on) this.rtcClient.startManualSlr();
     else this.rtcClient.stopManualSlr();
   }
@@ -1290,7 +1333,7 @@ class VisualHandApp {
     this._showSigning();
   }
 
-  // The camera frame is green only while Sign-Speak sees or reads signing. Movement alone does not count.
+  // The camera frame is green only while Sign-Speak sees or reads signing. Movement alone does not count (sign_check.js).
   _showSigning() {
     const seen = this.signsSeen;
     const cameraOff = LIVE_MODES[this.shownLiveMode].cameraLater && !this.meetingBridge.aslLiveToMeeting;
@@ -1305,22 +1348,22 @@ class VisualHandApp {
   _onSlrDelta(text) {
     if (this.screen === "meeting-bridge") this.meetingBridge.handleOutgoingSlrDelta(text);
     else if (this.screen === "sign-to-ai") this.signToAi.handleSlrDelta(text);
-    else setText("hearingSlrInterim", text ? `Signing now: ${text}` : "");
+    else if (text || byId("hearingSlrInterim")?.textContent !== MIC_PAUSED) setText("hearingSlrInterim", text ? `Signing now: ${text}` : "");
   }
 
-  _onSlrDone(text) {
+  _onSlrDone(text, { unsure = false } = {}) {
     if (this.screen === "meeting-bridge") {
-      this.meetingBridge.handleOutgoingSlrDone(text);
+      this.meetingBridge.handleOutgoingSlrDone(text, { unsure });
       return;
     }
     if (this.screen === "sign-to-ai") {
       // Only added to the question box: never sent or spoken by itself
-      this.signToAi.handleSlrDone(text);
+      this.signToAi.handleSlrDone(text, { unsure });
       return;
     }
     setText("hearingSlrInterim", ""); // also when Sign-Speak found nothing in the end
     const clean = String(text || "").trim();
-    if (clean) this.sayLive.offer(clean);
+    if (clean) this.sayLive.offer(clean, { unsure });
   }
 
   /** The signer's message, signed (and checked, if they chose that), typed or tapped. */
@@ -1558,6 +1601,7 @@ class VisualHandApp {
         return;
       }
       updatePrefs({ [key]: e.target.checked });
+      if ((key === "autoSign" || key === "autoSignAi") && !e.target.checked) this._avatarSwitchedOff(key);
     });
 
     byId("prefAddPhraseForm")?.addEventListener("submit", (e) => {
