@@ -763,7 +763,7 @@ body:has(.offcanvas-end.show) .vh-toast-stack { right: auto; left: 0; } /* keep 
   .vh-interim-line { margin-bottom: 0; background: color-mix(in srgb, var(--vh-line) 45%, transparent); box-shadow: none; }
   .vh-prompt-textarea { flex: 1; }
 }
-#livePaneSignToAi .vh-caption-panel .vh-video-controls .bi { display: none; } /* so the title and its buttons fit in one line */
+:is(#livePaneSignToAi .vh-caption-panel, #livePaneMeetingBridge) .vh-video-controls .bi { display: none; } /* so the title and its buttons fit in one line */
 @media (max-height: 47rem) { #aiPromptLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* the field has a hint too */
 @container live (width < 640px) { #livePaneSignToAi .vh-stage > .vh-outgoing { order: 0; } }
 @media (max-width: 575.98px) { /* phones: the camera with the question, then the avatar with the answer */

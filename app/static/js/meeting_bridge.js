@@ -244,10 +244,11 @@ export class MeetingBridgeController {
     }
   }
 
-  // In a lecture the camera only runs while the user's hand is up
+  // In a lecture the camera only runs while the user's hand is up. In a meeting it is off if Zoom or Teams had it at the start.
   async _cameraIsOn() {
-    if (!this.words.cameraOnDemand) return true;
-    if (!this.rtcClient.isActive()) {
+    const active = this.rtcClient.isActive();
+    if (!this.words.cameraOnDemand && (!active || this.rtcClient.localCamStream)) return true;
+    if (!active) {
       emitVisualToast("Start the conversation first, then raise your hand.", "info");
       return false;
     }
@@ -284,6 +285,7 @@ export class MeetingBridgeController {
       this.els.avatarVideo.play().catch(() => {});
       this.els.avatarEmpty?.classList.add("d-none");
     } else {
+      if (document.pictureInPictureElement === this.els.avatarVideo) document.exitPictureInPicture().catch(() => {}); // it would stay open, empty
       this.els.avatarVideo.srcObject = null;
       this.els.avatarEmpty?.classList.remove("d-none");
     }
@@ -686,14 +688,47 @@ export class MeetingBridgeController {
           return;
         }
       }
-      if (video.readyState < 1) {
-        await video.play().catch(() => {});
-      }
+      if (video.readyState < 1) await this._showWaitingPicture(video);
       await video.requestPictureInPicture();
       emitVisualToast("The avatar now stays on top of other windows. Drag it beside your meeting.", "success");
     } catch (err) {
       emitVisualToast(`The avatar could not be popped out. ${err.message}`, "warning");
     }
+  }
+
+  /**
+   * The browser only floats a video that has a picture, and before the avatar signs for the first time there may be none.
+   * So the window opens with a short text, and the avatar takes its place as soon as it comes.
+   */
+  _showWaitingPicture(video) {
+    const avatar = video.srcObject;
+    const canvas = Object.assign(document.createElement("canvas"), { width: 640, height: 480 });
+    const waiting = canvas.captureStream();
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = getComputedStyle(video.parentElement).backgroundColor;
+    ctx.fillRect(0, 0, 640, 480);
+    ctx.fillStyle = getComputedStyle(this.els.avatarEmpty).color;
+    ctx.font = "600 36px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(this.els.avatarEmpty.textContent.trim(), 320, 250, 600);
+
+    this.lookout = Object.assign(document.createElement("video"), { muted: true, srcObject: avatar }); // sees the first picture
+    this.lookout.addEventListener(
+      "loadeddata",
+      () => {
+        this.lookout = null;
+        if (video.srcObject !== waiting) return; // the conversation ended, or a new one started
+        video.srcObject = avatar;
+        video.play().catch(() => {});
+      },
+      { once: true },
+    );
+    this.lookout.play().catch(() => {});
+
+    const ready = new Promise((resolve) => video.addEventListener("loadedmetadata", resolve, { once: true }));
+    video.srcObject = waiting;
+    video.play().catch(() => {});
+    return ready;
   }
 
   copyLatestQuestionToChat() {

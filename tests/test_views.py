@@ -268,7 +268,7 @@ def test_quick_tools_and_replies_are_in_a_drawer_with_one_button(client):
 def test_meeting_bridge_and_sign_to_ai_have_the_same_drawer(client):
     html = client.get("/live").get_data(as_text=True)
     screens = {
-        "mbToolsDrawer": (("mbSayForm", "mbPopoutPipBtn", "mbSetupTip"), ("mbCamStage", "mbAvatarStage", "mbOutgoingOutput", "mbCaptionsOutput")),
+        "mbToolsDrawer": (("mbSayForm", "mbCopyToChatBtn", "mbSetupTip"), ("mbCamStage", "mbAvatarStage", "mbPopoutPipBtn", "mbOutgoingOutput", "mbCaptionsOutput")),
         "aiToolsDrawer": (("aiProviderSelect", "practiceStartBtn"), ("aiCamStage", "aiAvatarStage", "aiPromptBuffer", "aiChatLog", "aiSendBuiltInBtn")),
     }
     for drawer_id, (tools, on_stage) in screens.items():
@@ -281,6 +281,17 @@ def test_meeting_bridge_and_sign_to_ai_have_the_same_drawer(client):
     drawer = html[start : html.index("</aside>", start)]
     for part in ("mbAslGateBadge", "mbToggleAslLiveBtn", "mbCaptureAudioBtn", "mbStopAudioBtn"):
         assert html.count(f'id="{part}"') == 1 and f'id="{part}"' not in drawer
+
+
+def test_a_meeting_works_while_zoom_has_the_camera(client):
+    """On Windows one app gets the camera. Captions, the avatar and its small window must still work here."""
+    js = Path(client.application.static_folder, "js")
+    start = (js / "ui.js").read_text(encoding="utf-8").split("async startLiveSession()")[1].split("async endLiveSession()")[0]
+    assert "cameraOptional: isMeeting" in start
+    connect = (js / "webrtc.js").read_text(encoding="utf-8").split("async connect(")[1].split("async openCamera()")[0]
+    assert 'cameraOptional && err.name !== "NotAllowedError"' in connect
+    bridge = (js / "meeting_bridge.js").read_text(encoding="utf-8").split("async toggleAvatarPiP()")[1]
+    assert bridge.index("_showWaitingPicture(video)") < bridge.index("video.requestPictureInPicture()")
 
 
 def test_ready_questions_for_the_ai_are_added_and_never_sent_by_themselves(client):

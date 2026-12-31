@@ -242,7 +242,7 @@
           </div>
           {{ ui.camera_stage("mbLocalCamVideo", "mbCamEmpty", "Your camera", "Your camera appears here", stage_id="mbCamStage") }}
         </section>
-        {{ ui.avatar_stage("mbAvatarStage", "mbAvatarVideo", "mbAvatarEmpty", "mbAvatarRenderingBadge", "Signing avatar", "The meeting is signed here") }}
+        {{ ui.avatar_stage("mbAvatarStage", "mbAvatarVideo", "mbAvatarEmpty", "mbAvatarRenderingBadge", "Signing avatar", "The meeting is signed here", pop_out_id="mbPopoutPipBtn") }}
         <div class="vh-caption-panel vh-outgoing vh-gate-muted" id="mbAslGatePanel">
           <h3><i class="bi bi-hand-index-thumb" aria-hidden="true"></i><span id="mbSaidTitle">Said to the meeting</span></h3>
           <div class="vh-caption-body">
@@ -288,7 +288,6 @@
         <section class="vh-card" aria-labelledby="mbToolsTitle">
           <h2 id="mbToolsTitle">Tools</h2>
           <div class="vh-btn-row">
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="mbPopoutPipBtn" title="Keep the avatar on top of your other windows"><i class="bi bi-pip" aria-hidden="true"></i>Pop out avatar</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="mbCopyCaptionsBtn"><i class="bi bi-clipboard" aria-hidden="true"></i>Copy latest caption</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="mbCopyToChatBtn" data-only-mode="meeting-bridge" title="Copies what you said last"><i class="bi bi-clipboard-check" aria-hidden="true"></i>Copy for meeting chat</button>
           </div>
@@ -324,9 +323,9 @@
           </ul>
           <ul class="vh-help-list" data-only-mode="meeting-bridge">
             <li><strong>Connect the meeting:</strong> open Zoom or Teams in a browser tab, choose Connect meeting sound, pick that tab and tick “Share tab audio”.</li>
-            <li><strong>Camera already in use:</strong> on Windows, one app uses the camera at a time. Turn off your camera in Zoom or Teams while you sign here, or share it with OBS Virtual Camera.</li>
+            <li><strong>Your camera in Zoom and here:</strong> on Windows 11, open Settings, Bluetooth &amp; devices, Cameras, your camera, Advanced camera options, Edit. Turn on “Allow multiple apps to use camera at the same time”, then open both apps again. Without it, only one app gets the camera: captions and the avatar still work here, and you can type.</li>
             <li><strong>Let the meeting hear your question:</strong> play spoken questions through VB-Cable or BlackHole and choose that as your microphone in Zoom or Teams. Or use Copy for meeting chat.</li>
-            <li><strong>Watch the avatar during the meeting:</strong> choose Pop out avatar to keep it on top of other windows.</li>
+            <li><strong>Watch the avatar during the meeting:</strong> choose Pop out above the avatar. A small window stays on top of your meeting. You can drag it to any corner.</li>
           </ul>
         </details>
       </aside>

@@ -26,10 +26,21 @@ const IDLE_WARNING_SECONDS = 30;
 const CAMERA = { width: { ideal: 640 }, height: { ideal: 480 } }; // recommended by Sign-Speak
 const CAMERA_LIVE = { ...CAMERA, frameRate: { ideal: 15, max: 30 } };
 const MICROPHONE = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+const SHARE_CAMERA =
+  "To use the camera in both on Windows 11, open Settings → Bluetooth & devices → Cameras → your camera → Advanced camera options → Edit, and turn on “Allow multiple apps to use camera at the same time”.";
 const TTS_ECHO_COOLDOWN_MS = 400;
 const HANG_UP_MS = 5000; // longest wait for Sign-Speak to confirm the end of a conversation
 export const AVATAR_REST_MS = 5000; // after slg.cancel the avatar may finish movement that was ready, "up to a few seconds"
 export const LAST_SENTENCE_MS = 10_000; // a sentence can arrive this long after the user stops or pauses signing
+
+/** Why a device could not be opened, and what to do. @param instead what still works without it */
+function deviceProblem(err, device, instead = "") {
+  const inUse = err.name === "NotReadableError"; // on Windows mostly because Zoom or Teams has the camera
+  const why = inUse
+    ? `Another app, such as Zoom, may be using your ${device}.`
+    : `The ${device} could not be opened (${err.name}). Check that it is plugged in and not used by another app.`;
+  return [why, instead, inUse && SHARE_CAMERA].filter(Boolean).join(" ");
+}
 
 export class EchoSafeSpeaker {
   constructor({ rtcClient, demoMode, onAutoMuteChange, onSpeakingChange }) {
@@ -312,8 +323,9 @@ export class SignSpeakRealtimeClient {
   /**
    * @param getMeetingTrack () => the meeting's sound if it is already connected: it may change while this waits
    * @param cameraLater     start without the camera; openCamera() turns it on when it is needed
+   * @param cameraOptional  go on without the camera if it cannot be opened, for example because Zoom has it
    */
-  async connect({ wantsMic = true, cameraLater = false, videoGated = false, micMutedByDefault = false, getMeetingTrack = () => null } = {}) {
+  async connect({ wantsMic = true, cameraLater = false, cameraOptional = false, videoGated = false, micMutedByDefault = false, getMeetingTrack = () => null } = {}) {
     await this.disconnect({ silent: true });
 
     const prefs = getPrefs();
@@ -394,6 +406,10 @@ export class SignSpeakRealtimeClient {
       const constraints = { video: CAMERA_LIVE, audio: wantsMic ? MICROPHONE : false };
       const opening = cameraLater ? Promise.resolve(new MediaStream()) : navigator.mediaDevices.getUserMedia(constraints);
       const stream = await opening.catch((err) => {
+        if (cameraOptional && err.name !== "NotAllowedError") {
+          emitGlobalAlert(deviceProblem(err, "camera", "Captions and the avatar still work here, and you can type."), { variant: "warning" });
+          return new MediaStream();
+        }
         // No microphone: signing and typing still work, so carry on with the camera alone
         if (!wantsMic || err.name !== "NotFoundError") throw err;
         return navigator.mediaDevices.getUserMedia({ ...constraints, audio: false }).then((cameraOnly) => {
@@ -401,7 +417,7 @@ export class SignSpeakRealtimeClient {
           return cameraOnly;
         });
       });
-      this.localCamStream = cameraLater ? null : new MediaStream(stream.getVideoTracks());
+      this.localCamStream = stream.getVideoTracks().length ? new MediaStream(stream.getVideoTracks()) : null;
       // Sign-Speak gets a copy, so stopping what is sent leaves the user's own picture on
       this.outboundVideoTrack = stream.getVideoTracks()[0]?.clone() || null;
       if (wantsMic && stream.getAudioTracks().length > 0) {
@@ -413,7 +429,7 @@ export class SignSpeakRealtimeClient {
       emitGlobalAlert(
         err.name === "NotAllowedError"
           ? "Your browser blocked the camera or microphone. Allow them in the site settings (the icon beside the web address), then start again."
-          : `The camera or microphone could not be opened (${err.name}). Check that it is plugged in and not used by another app.`,
+          : deviceProblem(err, "camera or microphone"),
         { variant: "warning", suggestDemo: true },
       );
       this._setState("disconnected");
@@ -576,7 +592,7 @@ export class SignSpeakRealtimeClient {
       emitGlobalAlert(
         err.name === "NotAllowedError"
           ? "Your browser blocked the camera. Allow it in the site settings (the icon beside the web address), then try again. You can also type."
-          : `The camera could not be opened (${err.name}). Check that it is plugged in and not used by another app. You can also type.`,
+          : deviceProblem(err, "camera", "You can also type."),
         { variant: "warning" },
       );
       return false;

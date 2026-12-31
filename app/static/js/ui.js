@@ -1198,6 +1198,7 @@ class VisualHandApp {
     const { ok } = await this.rtcClient.connect({
       wantsMic: !isMeeting && !isAi && !noMic,
       cameraLater,
+      cameraOptional: isMeeting, // Zoom or Teams may have it
       videoGated: isMeeting, // Safe default: signing stays private in a meeting
       micMutedByDefault: isAi || noMic || (isMeeting && !hasMeetingSound),
       getMeetingTrack: () => (isMeeting ? this.meetingBridge.meetingAudioTrack : null),
@@ -1336,7 +1337,8 @@ class VisualHandApp {
   // The camera frame is green only while Sign-Speak sees or reads signing. Movement alone does not count (sign_check.js).
   _showSigning() {
     const seen = this.signsSeen;
-    const cameraOff = LIVE_MODES[this.shownLiveMode].cameraLater && !this.meetingBridge.aslLiveToMeeting;
+    const waitsForCamera = LIVE_MODES[this.shownLiveMode].cameraLater && !this.meetingBridge.aslLiveToMeeting;
+    const cameraOff = waitsForCamera || (!this.demoMode.isEnabled() && !this.rtcClient.localCamStream);
     byId("liveSadBadge")?.classList.toggle("vh-badge-live", seen);
     byId("liveSadBadge")?.classList.toggle("vh-badge-idle", !seen);
     setText("liveSadBadgeText", seen ? "Seeing your signs" : cameraOff ? "Camera off" : "Ready to sign");

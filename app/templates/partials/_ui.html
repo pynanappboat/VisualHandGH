@@ -44,13 +44,14 @@
 {% endmacro %}
 
 {# Live signing avatar frame, with its name and the same two buttons above it on every screen #}
-{% macro avatar_stage(stage_id, video_id, empty_id, badge_id, label, empty_text) %}
+{% macro avatar_stage(stage_id, video_id, empty_id, badge_id, label, empty_text, pop_out_id="") %}
 <div class="vh-video-unit">
   <div class="vh-video-head">
     <span class="vh-video-name">{{ label }}</span>
     <div class="vh-video-controls" role="group" aria-label="Avatar">
       <button type="button" class="btn btn-sm btn-outline-secondary" data-avatar-action="stop"><i class="bi bi-stop-circle" aria-hidden="true"></i>Stop</button>
       <button type="button" class="btn btn-sm btn-outline-secondary" data-avatar-action="again" title="Signs the last message once more. This uses Sign-Speak credits."><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Sign again</button>
+      {% if pop_out_id %}<button type="button" class="btn btn-sm btn-outline-secondary" id="{{ pop_out_id }}" title="Keep the avatar in a small window on top of Zoom, Teams and your other windows"><i class="bi bi-pip" aria-hidden="true"></i>Pop out</button>{% endif %}
     </div>
   </div>
   <div class="vh-media-stage vh-avatar-stage" id="{{ stage_id }}">
