@@ -33,7 +33,7 @@
 
 {# Camera frame #}
 {% macro camera_stage(video_id, empty_id, label, empty_text, stage_id="", icon="bi-camera-video") %}
-<div class="vh-media-stage"{% if stage_id %} id="{{ stage_id }}"{% endif %}>
+<div class="vh-media-stage vh-camera-stage"{% if stage_id %} id="{{ stage_id }}"{% endif %}>
   <span class="vh-stage-label">{{ label }}</span>
   <video id="{{ video_id }}" autoplay muted playsinline class="vh-video-feed mirrored" aria-label="{{ label }}"></video>
   <div id="{{ empty_id }}" class="vh-stage-empty">
